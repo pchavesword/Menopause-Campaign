@@ -1868,32 +1868,60 @@ const OTHER_RECEIPTS = [
 })();
 
 // The Meet card's three phones: the next one comes to the front, round and
-// round, and the others move back a place. On desktop (a mouse that can
-// hover) it happens when the pointer comes onto the fan; elsewhere with a
-// tap, and with Enter or Space when the fan has focus. styles.css places the
-// phones by data-pos (1 front, 2 middle, 3 back) and glides them there.
+// round. On desktop (a mouse that can hover) it happens when the pointer
+// comes onto the fan; elsewhere with a tap, and with Enter or Space when the
+// fan has focus. styles.css places the phones by data-pos (1 front, 2 middle,
+// 3 back); this script only changes those and plays the move between them:
+// the front phone drifts a little to the right and fades away, the other two
+// step forward a place, one just after the other, and the first one
+// reappears at the back, settling into place. Nothing crosses in front of
+// anything else on the way.
 (() => {
   const fan = document.querySelector('.fan');
   const phones = fan ? [...fan.querySelectorAll('.fan__phone')] : [];
-  if (phones.length < 2) return;
+  if (phones.length !== 3) return;
+  // The three places, as in styles.css.
+  const PLACE = [
+    'translate(70.37%, 0%) scale(1)',
+    'translate(30.97%, 5.32%) scale(0.8889)',
+    'translate(0%, 12.19%) scale(0.7778)',
+  ];
+  const OUT = 'translate(80%, -1.5%) scale(0.97)';  // where the front phone fades to
+  const IN = 'translate(-7%, 12.19%) scale(0.7778)'; // where it reappears from, at the back
+  const SETTLE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let order = phones.slice().sort((a, b) => a.dataset.pos - b.dataset.pos);
-  let lastSwap = 0;
-  const place = () => order.forEach((phone, i) => { phone.dataset.pos = String(i + 1); });
+  let busyUntil = 0;
+
   const next = () => {
-    order = [...order.slice(1), order[0]];
-    lastSwap = performance.now();
-    place();
+    const now = performance.now();
+    if (now < busyUntil) return;
+    const [front, middle, back] = order;
+    order = [middle, back, front];
+    order.forEach((phone, i) => { phone.dataset.pos = String(i + 1); });
+    if (reduce.matches || !front.animate) return;
+    busyUntil = now + 1100;
+    // The front phone: away to the right, still on top while it fades, then
+    // behind everything, back at the far left, coming in to the back place.
+    front.animate([
+      { transform: PLACE[0], opacity: 1, zIndex: 3, offset: 0, easing: 'cubic-bezier(0.55, 0, 0.75, 0.3)' },
+      { transform: OUT, opacity: 0, zIndex: 3, offset: 0.38 },
+      { transform: IN, opacity: 0, zIndex: 0, offset: 0.42, easing: SETTLE },
+      { transform: PLACE[2], opacity: 1, zIndex: 0, offset: 1 },
+    ], { duration: 1050 });
+    // The other two step forward, the middle one first.
+    middle.animate([{ transform: PLACE[1] }, { transform: PLACE[0] }], { duration: 820, delay: 60, easing: SETTLE, fill: 'backwards' });
+    back.animate([{ transform: PLACE[2] }, { transform: PLACE[1] }], { duration: 820, delay: 150, easing: SETTLE, fill: 'backwards' });
   };
+
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
   fan.classList.add('is-interactive');
   fan.tabIndex = 0;
   fan.setAttribute('role', 'button');
   fan.setAttribute('aria-label', `${fan.getAttribute('aria-label')}. Press to bring the next phone to the front.`);
-  // Hover: once each time the mouse comes onto the fan (moving within it
-  // swaps nothing, so a phone gliding under the pointer cannot swap back).
+  // Hover: once each time the mouse comes onto the fan.
   fan.addEventListener('pointerenter', (event) => {
-    if (!hover.matches || event.pointerType !== 'mouse' || performance.now() - lastSwap < 650) return;
-    next();
+    if (hover.matches && event.pointerType === 'mouse') next();
   });
   fan.addEventListener('click', (event) => {
     if (hover.matches && event.pointerType === 'mouse') return; // the mouse already did it on hover

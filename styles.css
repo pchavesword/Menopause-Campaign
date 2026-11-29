@@ -957,7 +957,7 @@ html:not(.js) .collage { display: none; }
    of them all. Everything is sized in percent of the fan (446 × 516 at the
    design's phone sizes), so the pod always keeps its size next to the
    phones. Every phone is the front phone's size and is moved and shrunk
-   into its place, so script.js can swap places and the phones glide there. */
+   into its place, so script.js can swap places (and plays the move). */
 .fan { position: relative; aspect-ratio: 446.06 / 516.2; outline-offset: 8px; }
 .fan__item { position: absolute; height: auto; }
 .fan__phone {
@@ -967,16 +967,12 @@ html:not(.js) .collage { display: none; }
   aspect-ratio: 213.16 / 450;
   border-radius: 16.667% / 7.895%; /* the corners of the phone in the pictures */
   transform-origin: 0 0;
-  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1), box-shadow 0.6s ease;
 }
 .fan__phone[data-pos="1"] { z-index: 3; transform: translate(70.37%, 0); box-shadow: 0 9px 32px rgba(0, 0, 0, 0.06); }
 .fan__phone[data-pos="2"] { z-index: 2; transform: translate(30.97%, 5.32%) scale(0.8889); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05); }
 .fan__phone[data-pos="3"] { z-index: 1; transform: translate(0, 12.19%) scale(0.7778); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05); }
 .fan__pod { z-index: 4; left: 11.74%; top: 56.71%; width: 88.26%; pointer-events: none; }
 .fan.is-interactive { cursor: pointer; }
-@media (prefers-reduced-motion: reduce) {
-  .fan__phone { transition: none; }
-}
 /* The chat phone again: script.js copies the phone from the section above
    into .fan__chat. It is drawn at the slot's width (cqw: the slot is a
    container), so everything inside it scales with it, with the same

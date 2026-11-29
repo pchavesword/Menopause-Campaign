@@ -200,9 +200,9 @@ a { color: inherit; }
    4px corners, no border. Primary (.btn) is black, 43px high with a 15px
    label; on hover it goes pure black and grows 2px all round (a ring of its
    own colour, so nothing around it moves). Secondary (.btn--secondary) is
-   frosted off-white, 42px high with a 14px label; on hover it goes solid and
-   an arrow slides in after the label (links only). The hover looks are for
-   pointers that can hover; the keyboard's focus gets the arrow too. */
+   frosted off-white, 42px high with a 14px label and an arrow after it
+   (links only); on hover it goes solid and the arrow nudges right and back.
+   The hover looks are for pointers that can hover. */
 
 .btn {
   display: inline-block; /* block container, so the text-box trim applies */
@@ -253,30 +253,32 @@ a { color: inherit; }
 
 /* Secondary button: frosted off-white; goes solid on hover. */
 .btn--secondary { background: rgba(250, 250, 250, 0.9); color: var(--ink); font-size: 14px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-/* The arrow: no room and out of sight until the button is hovered or focused;
-   then it takes its room (22px in all) and slides in from the left. The
-   button's own right margin gives that room back, so it grows to the right
-   over the page and nothing beside it moves. */
-a.btn--secondary::after {
+/* Tertiary (in Figma, not used on the page yet): no ground, 8px round. */
+.btn--tertiary { padding: 8px; background: none; color: var(--ink); font-size: 14px; }
+/* Secondary and Tertiary links carry an arrow after the label (Figma: 8.76px,
+   8px after it). On hover it nudges right and back once. */
+:is(a.btn--secondary, a.btn--tertiary)::after {
   content: "";
   display: inline-block;
-  width: 0;
-  height: 9.35px;
-  margin: 0;
-  vertical-align: 0.2px; /* centred on the capitals */
-  background: url("assets/ic-arrow-right.svg") right center / 13.95px 9.35px no-repeat;
-  opacity: 0;
-  transform: translateX(-5px);
-  transition: width 0.25s cubic-bezier(0.23, 1, 0.32, 1), margin 0.25s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s ease, transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+  width: 9.76px;
+  height: 9.76px;
+  margin: -0.5px -0.5px -0.5px 7.5px; /* the stroke overhangs its 8.76px box by half a pixel */
+  vertical-align: -0.6px; /* centred on the capitals */
+  background: url("assets/ic-arrow-right.svg") center / 100% 100% no-repeat;
 }
-a.btn--secondary:focus-visible { margin-right: -22px; background: #fafafa; }
-a.btn--secondary:focus-visible::after { width: 13.95px; margin: 0 -1.5px 0 9.55px; opacity: 1; transform: none; }
+@keyframes btn-nudge {
+  0%, 100% { transform: none; }
+  45% { transform: translateX(3px); }
+}
 @media (hover: hover) {
   .btn:hover { background: #000; }
-  .btn:not(.btn--secondary):hover { box-shadow: 0 0 0 2px #000; }
+  .btn:not(.btn--secondary, .btn--tertiary):hover { box-shadow: 0 0 0 2px #000; }
   .btn--secondary:hover { background: #fafafa; }
-  a.btn--secondary:hover { margin-right: -22px; }
-  a.btn--secondary:hover::after { width: 13.95px; margin: 0 -1.5px 0 9.55px; opacity: 1; transform: none; }
+  .btn--tertiary:hover { background: none; }
+  :is(a.btn--secondary, a.btn--tertiary):hover::after { animation: btn-nudge 0.6s cubic-bezier(0.37, 0, 0.63, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(a.btn--secondary, a.btn--tertiary):hover::after { animation: none; }
 }
 
 
@@ -502,7 +504,7 @@ html.intro-hold .site-header__inner > * { pointer-events: none; }
 .sarah__intro .display { font-size: clamp(36px, 22px + 2.6vw, 48px); }
 /* Her story, then the turn: one line set apart, in the serif. */
 .sarah__story { display: flex; flex-direction: column; gap: clamp(32px, 5vw, 56px); }
-.sarah__turn { font: 400 clamp(20px, 16px + 1vw, 24px)/1.2 var(--serif); }
+.sarah__turn { font: 400 var(--display-s)/1.1 var(--serif); } /* the size of the line that closes moment 2 */
 /* "MEET (photo) Sarah" */
 .meet-kicker { display: flex; align-items: center; gap: var(--stack-xs); font: 500 var(--label-s)/1.2 var(--sans); letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .meet-kicker__who {
@@ -709,6 +711,11 @@ html.intro-hold .site-header__inner > * { pointer-events: none; }
 /* The numbers share one column (150px at 48px), so what they measure lines up. */
 .problem .stat__num { flex: 0 0 3.125em; font-size: clamp(36px, 24px + 2.4vw, 48px); letter-spacing: -0.04em; }
 .stat__text { flex: 1; min-width: 0; max-width: 378px; font-size: var(--body-s); line-height: var(--lh-body); }
+/* Footnote markers: a small number after the text, linking to its line in
+   Sources at the end of the page. */
+.fn { margin-left: 1px; font-size: 0.68em; font-weight: 500; line-height: 0; vertical-align: 0.55em; }
+.fn a { color: inherit; text-decoration: none; }
+.fn a:hover { text-decoration: underline; }
 
 /* Collage of other people's receipts, built by script.js. Each .piece is
    placed in % of the collage (--x, --y, --w), so the whole picture scales. On
@@ -810,24 +817,29 @@ html:not(.js) .collage { display: none; }
   border-radius: calc(31 * var(--pu));
   background: #f2f2f2 url("assets/chat-bg.webp") center / 100% 100% no-repeat;
 }
+/* Inside the screen everything is sized in --su, one point of the app's
+   375-point screen (Figma "chat screens / menopause"), so the screen is the
+   app's own layout shrunk to the phone. */
+.phone__screen { --su: calc(var(--pw) * 260 / 270 / 375); font-family: var(--sans); }
 .phone__head {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: calc(10 * var(--pu));
-  padding: calc(12 * var(--pu)) calc(14 * var(--pu));
+  gap: calc(8 * var(--su));
+  padding: calc(24 * var(--su)) calc(16 * var(--su)) calc(8 * var(--su));
   border-bottom: 1px solid #dbdbdb;
   background: #f2f2f2;
 }
 .phone__team { flex: none; display: flex; }
-.phone__team img, .turn__who { flex: none; width: calc(24 * var(--pu)); height: calc(24 * var(--pu)); border-radius: 50%; object-fit: cover; }
-.phone__team img + img { margin-left: calc(-8 * var(--pu)); }
-/* The care team's photos have a white ring; the member's has none. */
-.phone__team img:not(:last-child), .turn:not(.turn--me) .turn__who { box-shadow: 0 0 0 calc(2 * var(--pu)) var(--white); }
-.phone__who { display: flex; flex-direction: column; gap: calc(1 * var(--pu)); min-width: 0; font-size: calc(11 * var(--pu)); line-height: 1.2; color: var(--grey-700); white-space: nowrap; }
-.phone__who b { font-size: calc(12 * var(--pu)); font-weight: 500; color: var(--ink); }
+.phone__team img { width: calc(40 * var(--su)); height: calc(40 * var(--su)); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px #f2f2f2; }
+.phone__team img + img { margin-left: calc(-24 * var(--su)); }
+.phone__who { flex: 1; display: flex; flex-direction: column; min-width: 0; font-size: calc(14 * var(--su)); line-height: 1.43; color: var(--ink); white-space: nowrap; }
+.phone__who b { font-size: calc(16 * var(--su)); font-weight: 600; line-height: 1.375; }
+.phone__gear { flex: none; width: calc(24 * var(--su)); height: calc(24 * var(--su)); }
 
-/* The conversation grows from the bottom, above the reply field; what does
-   not fit slides up under the header. */
+/* The conversation rests on the reply field, 32 points above it; what does
+   not fit goes up under the header. */
 .phone__chat {
   flex: 1;
   min-height: 0;
@@ -835,59 +847,78 @@ html:not(.js) .collage { display: none; }
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
-  padding: calc(10 * var(--pu)) calc(4 * var(--pu)) calc(66 * var(--pu));
+  padding-bottom: calc(114 * var(--su));
 }
-.phone__thread { display: flex; flex-direction: column; gap: calc(6 * var(--pu)); }
-/* One turn: who is talking, then up to two messages. The care team talks from
-   the left, the member from the right; each stops short of the other side. */
-.turn { display: flex; align-items: flex-end; gap: calc(4 * var(--pu)); padding-right: calc(28 * var(--pu)); }
-.turn--me { justify-content: flex-end; padding: 0 0 0 calc(28 * var(--pu)); }
-.turn__stack { display: flex; flex-direction: column; align-items: flex-start; gap: calc(3 * var(--pu)); min-width: 0; }
-.turn--me .turn__stack { align-items: flex-end; }
-.bubble {
-  max-width: calc(184 * var(--pu));
-  padding: calc(10 * var(--pu)) calc(14 * var(--pu));
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  border-radius: calc(16 * var(--pu));
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 calc(6 * var(--pu)) calc(17 * var(--pu)) rgba(13, 13, 13, 0.07);
-  font-size: calc(12 * var(--pu));
-  line-height: 1.4;
+.phone__thread { display: flex; flex-direction: column; gap: calc(24 * var(--su)); }
+.msg-group { display: flex; flex-direction: column; gap: calc(8 * var(--su)); }
+/* One message: who sent it (24 points, beside the bottom of the balloon),
+   then the balloon. Every message leaves 40 points on the right. */
+.msg { display: flex; align-items: flex-end; gap: calc(8 * var(--su)); padding: 0 calc(40 * var(--su)) 0 calc(16 * var(--su)); }
+.msg__who { flex: none; width: calc(24 * var(--su)); height: calc(24 * var(--su)); border-radius: 50%; object-fit: cover; }
+.msg__balloon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(4 * var(--su));
+  min-width: calc(80 * var(--su));
+  padding: calc(4 * var(--su)) calc(4 * var(--su)) calc(22 * var(--su));
+  border-radius: calc(12 * var(--su));
+  background: var(--white);
   transform-origin: 0 100%;
 }
-.turn--me .bubble { background: #e7d7f5; transform-origin: 100% 100%; }
+.msg__name { padding: 0 calc(4 * var(--su)); font-size: calc(14 * var(--su)); font-weight: 700; line-height: 1.43; }
+.msg__body { max-width: calc(272 * var(--su)); padding: 0 calc(4 * var(--su)); font-size: calc(16 * var(--su)); font-weight: 500; line-height: 1.375; }
+.msg__mention { font-weight: 700; color: var(--purple-600); }
+.msg__time { position: absolute; right: calc(8 * var(--su)); bottom: calc(3 * var(--su)); font-size: calc(12 * var(--su)); line-height: 1.5; color: #2e2e2e; }
+/* Cards inside a message: 272 points wide, 8 points under the text. */
+.msg__card { position: relative; width: calc(272 * var(--su)); margin-top: calc(8 * var(--su)); overflow: hidden; border-radius: calc(8 * var(--su)); }
+.msg__card--media { display: flex; flex-direction: column; justify-content: space-between; height: calc(148 * var(--su)); padding: calc(12 * var(--su)); color: var(--white); }
+.msg__card--media::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(31, 34, 44, 0) 30%, rgba(31, 34, 44, 0.45) 62%, #1f222c); }
+.msg__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.msg__tags { position: relative; display: flex; justify-content: space-between; }
+.msg__tag { display: flex; align-items: center; gap: calc(8 * var(--su)); height: calc(32 * var(--su)); padding: 0 calc(8 * var(--su)); border-radius: 999px; background: rgba(40, 42, 40, 0.5); font-size: calc(16 * var(--su)); font-weight: 500; line-height: 1; }
+.msg__tag img { width: calc(16 * var(--su)); height: calc(16 * var(--su)); }
+.msg__link { position: relative; display: flex; align-items: center; gap: calc(16 * var(--su)); font-size: calc(16 * var(--su)); font-weight: 600; line-height: 1.375; }
+.msg__link > img:last-child { flex: none; width: calc(20 * var(--su)); height: calc(20 * var(--su)); margin-left: auto; }
+.msg__card--booking { display: flex; flex-direction: column; align-items: flex-start; gap: calc(16 * var(--su)); padding: calc(12 * var(--su)); background: #e8e8e8; }
+.msg__date { display: flex; align-items: center; height: calc(32 * var(--su)); padding: 0 calc(12 * var(--su)); border-radius: 999px; background: #af7bdf; color: var(--white); font-size: calc(16 * var(--su)); font-weight: 500; white-space: nowrap; }
+.msg__card--booking .msg__link { align-self: stretch; }
+.msg__face { flex: none; width: calc(48 * var(--su)); height: calc(48 * var(--su)); border-radius: calc(8 * var(--su)); background: #dfcaf2; object-fit: cover; }
+.msg__card--booking .msg__link span { flex: 1; min-width: 0; }
 /* While the chat plays (script.js), a message that has not been sent yet
    takes no room. */
 .phone.is-live .is-off { display: none; }
 
+/* The reply field: a round + button, the field, a round send button. */
 .phone__input {
   position: absolute;
-  left: calc(6.5 * var(--pu));
-  right: calc(6.4 * var(--pu));
-  bottom: calc(7.8 * var(--pu));
+  left: 0;
+  right: 0;
+  bottom: calc(34 * var(--su));
   display: flex;
   align-items: center;
-  gap: calc(7.6 * var(--pu));
-  padding: calc(7.6 * var(--pu)) calc(11.4 * var(--pu)) calc(11.4 * var(--pu));
+  gap: calc(8 * var(--su));
+  padding: 0 calc(16 * var(--su));
 }
-.phone__add, .phone__send { flex: none; display: grid; place-items: center; border-radius: 50%; }
-.phone__add { width: calc(32.3 * var(--pu)); height: calc(32.3 * var(--pu)); background: rgba(255, 255, 255, 0.86); box-shadow: 0 calc(1.9 * var(--pu)) calc(7.6 * var(--pu)) rgba(13, 13, 13, 0.06); }
-.phone__add img { width: calc(16.15 * var(--pu)); height: auto; }
+.phone__add, .phone__send { flex: none; display: grid; place-items: center; width: calc(40 * var(--su)); height: calc(40 * var(--su)); border-radius: 50%; }
+.phone__add { background: var(--white); }
+.phone__send { background: #e8e8e8; }
+:is(.phone__add, .phone__send) img { width: calc(20 * var(--su)); height: calc(20 * var(--su)); }
 .phone__field {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(3.8 * var(--pu)) calc(3.8 * var(--pu)) calc(3.8 * var(--pu)) calc(13.3 * var(--pu));
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 calc(1.9 * var(--pu)) calc(7.6 * var(--pu)) rgba(13, 13, 13, 0.06);
-  font-size: calc(11.4 * var(--pu));
-  line-height: 1.4;
+  min-height: calc(48 * var(--su));
+  padding: calc(4 * var(--su)) calc(4 * var(--su)) calc(4 * var(--su)) calc(16 * var(--su));
+  border-radius: calc(24 * var(--su));
+  background: var(--white);
+  font-size: calc(16 * var(--su));
+  font-weight: 500;
+  line-height: 1.375;
   color: #808080; /* the app's placeholder grey; this field is decoration */
 }
-.phone__send { width: calc(26.6 * var(--pu)); height: calc(26.6 * var(--pu)); background: #f2f2f2; }
-.phone__send img { width: calc(13.3 * var(--pu)); height: auto; }
 
 /* .phone-rest carries the page's fade-in; the phone inside it is the one that
    flies (see "Desktop" below). The narrowest phones get a narrower phone. */
@@ -902,8 +933,8 @@ html:not(.js) .collage { display: none; }
    the app on three phones, fanned out, and the Bloom pod.
    ========================================================================== */
 
+/* Not clipped: on desktop the phone flies into it from the section above. */
 .meet__card {
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--stack-xl);
@@ -936,34 +967,27 @@ html:not(.js) .collage { display: none; }
 .fan__exercise { left: 38.17%; top: 0; width: 44.51%; box-shadow: 0 9px 32px rgba(0, 0, 0, 0.05); }
 .fan__pod { left: 17.78%; top: 56.71%; width: 82.22%; }
 /* The chat phone again: script.js copies the phone from the section above
-   into .fan__chat and sets --k, the fan's phone over the full-size one.
-   --shift moves it sideways (the journey below). */
-.phone--twin { position: absolute; left: 0; top: 0; transform: translateX(var(--shift, 0px)) scale(var(--k, 0.5526)); transform-origin: 0 0; }
+   into .fan__chat and sets --k, the fan's phone over the full-size one. On
+   desktop this copy is the one that flies in (script.js animates it). */
+.phone--twin { position: absolute; left: 0; top: 0; transform: scale(var(--k, 0.5526)); transform-origin: 0 0; }
 
-/* Desktop, once the journey is on (.is-armed, script.js). The phone from the
-   section above comes straight down, so it lands to the right of its place:
-   --push (script.js) is how far. Its copy takes over there (.is-in), and then
-   the other screens come in from the right and push it left, in two steps:
-   the session pushes it half the way (.is-step1), the exercise pushes both
-   the rest of the way (.is-step2), and the pod comes last (.is-step3). A
-   screen that is pushed starts a moment after the one that pushes it.
-   Without the step classes everything goes back, quickly. */
-.fan.is-armed { --half: calc(var(--push, 0px) * 0.5); }
-.fan.is-armed .fan__chat { visibility: hidden; }
-.fan.is-armed .phone--twin { --shift: var(--push, 0px); transition: transform 0.22s ease-out; }
-.fan.is-armed :is(.fan__session, .fan__exercise, .fan__pod) { opacity: 0; transition: opacity 0.16s ease-out, transform 0.2s ease-out; }
-.fan.is-armed .fan__session { transform: translateX(calc(var(--half) + 30%)) scale(0.96); }
-.fan.is-armed .fan__exercise { transform: translateX(32%) scale(0.96); }
-.fan.is-armed .fan__pod { transform: translateY(9%) scale(0.95); }
-.fan.is-armed.is-in .fan__chat { visibility: visible; }
-.fan.is-step1 .phone--twin { --shift: var(--half); transition: transform 0.65s cubic-bezier(0.23, 1, 0.32, 1) 0.07s; }
-.fan.is-step1 .fan__session { opacity: 1; transform: translateX(var(--half)); transition: opacity 0.3s ease-out, transform 0.65s cubic-bezier(0.23, 1, 0.32, 1); }
-.fan.is-step2 .phone--twin { --shift: 0px; }
-.fan.is-step2 .fan__session { transform: none; transition: opacity 0.3s ease-out, transform 0.65s cubic-bezier(0.23, 1, 0.32, 1) 0.07s; }
-.fan.is-step2 .fan__exercise { opacity: 1; transform: none; transition: opacity 0.3s ease-out, transform 0.65s cubic-bezier(0.23, 1, 0.32, 1); }
-.fan.is-step3 .fan__pod { opacity: 1; transform: none; transition: opacity 0.4s ease-out, transform 0.7s cubic-bezier(0.23, 1, 0.32, 1); }
+/* Desktop, once the journey is on (.is-armed, script.js): until the phone
+   comes in, its place is empty and the other screens and the pod are
+   gathered a little to the left. When the card comes into view (.is-in) the
+   phone up in "One intake" fades out downwards and, a moment later, fades in
+   here from a little above, while the others spread out to make room. Going
+   back, the copy fades out upwards and the phone fades in again up there. */
+.fan.is-armed .fan__chat { opacity: 0; transform: translateY(-36px); transition: opacity 0.35s ease-in, transform 0.4s cubic-bezier(0.55, 0, 1, 0.45); }
+.fan.is-armed.is-in .fan__chat { opacity: 1; transform: none; transition: opacity 0.6s ease-out 0.32s, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.32s; }
+.fan.is-armed :is(.fan__session, .fan__exercise, .fan__pod) { transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1); }
+.fan.is-armed .fan__session { transform: translateX(-24%); }
+.fan.is-armed .fan__exercise { transform: translateX(-12%); }
+.fan.is-armed .fan__pod { transform: translateX(-5%); }
+.fan.is-armed.is-in :is(.fan__session, .fan__exercise, .fan__pod) { transform: none; transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.3s; }
+.fan.is-armed.is-in .fan__exercise { transition-delay: 0.36s; }
+.fan.is-armed.is-in .fan__pod { transition-delay: 0.42s; }
 /* Put straight into place (the page opened further down, or was resized). */
-.no-fly :is(.phone, .fan__item) { transition: none !important; }
+.no-fly :is(.fan__item, .phone) { transition: none !important; }
 
 /* ==========================================================================
    Section 3 — savings calculator (on the page straight after Sarah's story)
@@ -1140,11 +1164,13 @@ html:not(.js) .collage { display: none; }
    Section 6 — what changes (outcomes and economics)
    ========================================================================== */
 
-.outcomes { display: flex; flex-direction: column; gap: var(--stack-xl); }
+.outcomes { display: flex; flex-direction: column; gap: 64px; }
+/* The numbers' heading and the testimonials' heading: a size under the other
+   section headings (32px at 1440), so the numbers and the quotes lead. */
+:is(.outcomes, .voices) > .display { font-size: clamp(26px, 20px + 1.1vw, 32px); }
 .outcomes__grid { display: grid; }
 .outcomes__item { display: flex; flex-direction: column; gap: var(--stack-md); }
 .outcomes__item + .outcomes__item { margin-top: var(--stack-lg); padding-top: var(--stack-lg); border-top: 1px solid var(--grey-500); }
-.outcomes__note { max-width: 470px; }
 
 /* ==========================================================================
    Section 7 — the women behind the claims
@@ -1157,6 +1183,7 @@ html:not(.js) .collage { display: none; }
 .voices { display: flex; flex-direction: column; gap: var(--stack-xl); }
 .voices__carousel { display: flex; flex-direction: column; gap: var(--stack-md); }
 .voices__track {
+  position: relative; /* holds its own absolutely placed bits (the screen-reader text in a link), so none escapes the scrolling row */
   display: flex;
   gap: var(--stack-xl);
   overflow-x: auto;
@@ -1177,12 +1204,14 @@ html:not(.js) .collage { display: none; }
 .voice--solo .voice__mark { width: 18px; height: 17px; }
 .voice--solo .voice__quote { max-width: none; font-size: clamp(24px, 16px + 2vw, 32px); line-height: 1.3; }
 .byline { font-size: var(--body-m); font-weight: 500; line-height: var(--lh-body); }
-.byline span { display: block; max-width: 400px; margin-top: 20px; font-size: var(--body-s); font-weight: 400; }
+.byline > span { display: block; max-width: 400px; margin-top: 20px; font-size: var(--body-s); font-weight: 400; }
+.byline__link { position: relative; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.byline__link:hover { text-decoration-thickness: 2px; }
 
 /* Under the slide: one bar per slide, then two small arrows, back and forward.
    A bar is 48 × 2px, with room around it to click; the bar of the slide on
-   show fills up over --turn (script.js moves on when it is full). All of it
-   needs script.js, so it only shows under the `js` class. */
+   show is filled. All of it needs script.js, so it only shows under the `js`
+   class. */
 .voices__nav { display: none; }
 .js .voices__nav { display: flex; align-items: center; gap: var(--stack-sm); }
 .voices__progress { display: flex; gap: var(--stack-xs); }
@@ -1208,14 +1237,12 @@ html:not(.js) .collage { display: none; }
 .voices__bar { position: relative; width: 48px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
 .voices__bar::before, .voices__bar span { content: ""; position: absolute; left: 0; top: 12px; width: 100%; height: 2px; }
 .voices__bar::before { background: #c2c2c2; } /* Figma's grey/400: a light line; the arrows are the clear way to move */
-.voices__bar span { background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
-.voices__bar.is-done span { transform: scaleX(1); }
-.voices__bar.is-active span { animation: voice-turn var(--turn, 7s) linear forwards; }
-.voices.is-paused .voices__bar.is-active span { animation-play-state: paused; }
-@keyframes voice-turn { to { transform: scaleX(1); } }
+/* The bar of the slide on show fills, left to right. */
+.voices__bar span { background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1); }
+.voices__bar.is-active span { transform: scaleX(1); }
 @media (prefers-reduced-motion: reduce) {
   .voices__track { scroll-behavior: auto; }
-  .voices__bar.is-active span { animation: none; transform: scaleX(1); }
+  .voices__bar span { transition: none; }
 }
 
 .video { position: relative; overflow: hidden; border-radius: var(--radius-panel); background: #aaa; }
@@ -1363,7 +1390,7 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
 .faq__item.is-open .faq__upright,
 .faq__item[open]:not(.is-closing) .faq__upright { transform: scaleY(0); }
 .faq__answer { overflow: hidden; padding: 0 20px var(--inset-row); }
-.faq__answer p { text-box: none; }
+.faq__answer p { font-size: var(--body-s); line-height: var(--lh-body); text-box: none; }
 
 /* ==========================================================================
    Section 11 — closing CTA
@@ -1391,6 +1418,19 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
    Footer
    ========================================================================== */
 
+/* Sources: small print in two columns, numbered as the markers in the page
+   are, between the FAQ and the closing section. */
+.sources { margin-top: var(--layout-section-gap-lg); display: flex; flex-direction: column; gap: var(--stack-sm); }
+.sources .eyebrow { font-size: 10px; color: var(--grey-500); }
+.sources__list { padding-left: 14px; list-style: decimal; font-size: 10px; line-height: 1.5; color: var(--grey-500); }
+.sources__list li { padding-left: 2px; margin-bottom: var(--stack-xs); break-inside: avoid; scroll-margin-top: 120px; }
+.sources__list li:target { color: var(--grey-700); }
+.sources__list a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.sources :where(h2, li) { text-box: none; }
+@media (min-width: 768px) {
+  .sources__list { columns: 2; column-gap: var(--layout-column-gap); }
+}
+
 .footer {
   margin: var(--layout-panel-gap) var(--edge) var(--layout-page-margin);
   padding: var(--inset-row) 20px;
@@ -1404,12 +1444,15 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
   text-align: center;
 }
 .footer p { text-box: none; }
-.social { position: relative; flex: none; width: 84px; height: 20px; }
-.social img { width: 84px; height: 20px; }
-.social a { position: absolute; top: -6px; width: 32px; height: 32px; }
-.social a:nth-of-type(1) { left: -6px; }
-.social a:nth-of-type(2) { left: 26px; }
-.social a:nth-of-type(3) { left: 58px; }
+.footer .logo img { width: 81px; height: 20px; }
+/* Each icon is 20px; the link around it reaches 6px further, to be easy to tap. */
+.social { display: flex; gap: 12px; }
+.social a { position: relative; display: block; width: 20px; height: 20px; transition: opacity 0.2s ease; }
+.social a::after { content: ""; position: absolute; inset: -6px; }
+.social img { width: 20px; height: 20px; }
+@media (hover: hover) {
+  .social a:hover { opacity: 0.6; }
+}
 
 /* ==========================================================================
    Small phones
@@ -1535,15 +1578,11 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
     padding-block: var(--inset-panel);
   }
   .connected__copy { padding-left: var(--inset-feature); max-width: none; }
-  /* The phone's journey (script.js adds .is-travel). When the card below
-     comes into view (.is-down) the phone flies to it in one movement:
-     straight down by --fly-y and down to the card's size, --fly-s, from the
-     middle of its top edge, so it stays on its own vertical line. It lies
-     over the page on the way, and is hidden once it has landed (.is-landed),
-     when its copy in the card takes over. Without .is-down it flies back. */
-  .connected.is-travel .phone { transform-origin: 50% 0; transition: transform 0.95s cubic-bezier(0.65, 0, 0.35, 1); will-change: transform; }
-  .connected.is-travel.is-down .phone { transform: translateY(var(--fly-y, 0px)) scale(var(--fly-s, 1)); }
-  .connected.is-landed .phone { visibility: hidden; }
+  /* The phone's journey (script.js adds .is-travel): it fades out downwards
+     when its copy comes in in the card (.is-landed), and fades back in from
+     below, a moment after the copy has gone, when the page comes back up. */
+  .connected.is-travel .phone { transition: opacity 0.55s ease-out 0.28s, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.28s; }
+  .connected.is-landed .phone { opacity: 0; transform: translateY(48px) scale(0.98); pointer-events: none; transition: opacity 0.38s ease-in, transform 0.45s cubic-bezier(0.55, 0, 1, 0.45); }
 
   /* Inputs on the left, results on the right, centred in what the inputs leave. */
   /* Figma: 64px inside the card (32px under the last row), 40px under the
@@ -1571,9 +1610,9 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
   .js .voices__nav { position: absolute; left: 0; bottom: 20px; }
   /* First slide: the quote on the left, centred in the room above the bars
      (82px: the bars, 48px over them and 32px under), the video on the right */
-  .voices__slide--video { flex-direction: row; align-items: center; gap: var(--layout-column-gap); }
-  .voices__slide--video .voice { flex: 0 0 min(446px, 36%); align-self: stretch; justify-content: center; padding-bottom: 82px; }
-  .voices__slide--video .video { flex: 0 1 706px; min-width: 0; margin-left: auto; } /* the design's size, against the right edge */
+  .voices__slide--video { flex-direction: row; align-items: center; gap: 64px; }
+  .voices__slide--video .voice { flex: 0 0 min(420px, 34%); align-self: stretch; justify-content: center; padding-bottom: 82px; }
+  .voices__slide--video .video { flex: 0 1 780px; min-width: 0; margin-left: auto; } /* a little larger than the design's 706px, against the right edge */
   /* A quote on its own: the quote on the left, who said it on the right, both
      resting on one line 64px above the room for the bars */
   .voices__slide:not(.voices__slide--video) { justify-content: flex-end; }
@@ -1582,11 +1621,22 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
   .voice--solo .byline { grid-column: 2; grid-row: 2; }
 
   /* Text and controls on the left; the pages run off the right and bottom edges. */
-  .whitepaper { min-height: 599px; justify-content: space-between; }
+  .whitepaper { min-height: 599px; justify-content: space-between; padding-left: 40px; }
   .whitepaper__text, .whitepaper__actions { position: relative; z-index: 1; max-width: min(424px, 40%); }
   .whitepaper__actions { justify-content: flex-start; }
   .wp-carousel { position: absolute; left: min(599px, 48.3%); top: 84px; right: 0; width: auto; margin: 0; }
-  .wp-carousel__track { gap: var(--layout-column-gap); }
+  /* Pages leaving to the left fade out over 28px instead of meeting a hard
+     edge. The row starts 28px further left, with that much room before the
+     first page (where it rests when scrolled), so a page at rest is clear of
+     the fade. */
+  .wp-carousel { margin-left: -28px; }
+  .wp-carousel__track {
+    gap: var(--layout-column-gap);
+    padding-left: 28px;
+    scroll-padding-left: 28px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px);
+    mask-image: linear-gradient(90deg, transparent, #000 28px);
+  }
   .wp-carousel__slide { flex-basis: min(530px, 90%); }
 
   .faq { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: var(--layout-column-gap); }
@@ -1613,7 +1663,7 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
   .js .sarah-track {
     --pin-top: 92px;                                   /* below the navbar */
     --panel-h: calc(100svh - var(--pin-top) - var(--wide-inset)); /* 20px clear of the screen bottom */
-    --pin-length: 1400px;                              /* scroll spent inside the frame */
+    --pin-length: 1190px;                              /* scroll spent inside the frame: hero to moment 1 to moment 2, which rests at its end */
     --pad: clamp(40px, 7svh, 70px);                    /* space above and below the content */
     position: relative;
     height: calc(var(--panel-h) + var(--pin-length));
@@ -1679,7 +1729,11 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
   }
 
   .js .sarah__problem { z-index: 1; grid-template-columns: minmax(0, 564px) var(--visual-w); }
+  /* Starts where moment 1's copy starts, its eyebrow level with the words in
+     moment 1's "Meet Sarah" chip (15px down the 40px chip). */
   .js .problem {
+    align-self: start;
+    margin-top: calc(max(0px, calc(var(--panel-h) * 0.193 - var(--pad))) + 15px);
     gap: min(60px, 6svh);
     opacity: 0;
     transform: translateY(24px);
@@ -1691,10 +1745,12 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
     transition: opacity 0.6s ease 0.3s, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
   }
   /* Sized by the panel's height too, so the whole block fits a short screen. */
-  .js .problem__head, .js .problem__stats { gap: min(20px, 2.2svh); }
+  .js .problem__head { gap: min(32px, 3.6svh); }
+  .js .problem__stats { gap: min(20px, 2.2svh); }
   .js .problem .display { font-size: min(40px, 5svh, 3.1vw); } /* "Nobody bills it as menopause" stays on one line */
   .js .problem .stat__num { font-size: min(48px, 5.4svh); }
-  .js .problem__close { padding-top: min(60px, 6svh); font-size: min(28px, 3.4svh); }
+  .js .problem__close { padding-top: min(60px, 6svh); }
+  .js :is(.problem__close, .sarah__turn) { font-size: min(28px, 3.4svh); }
 
   /* As large as the column and the panel allow, keeping its shape. */
   .js .collage {
@@ -1844,7 +1900,7 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .guide-form__head { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .guide-form__date { font: 400 12px/1 var(--sans); color: var(--grey-700); }
 .guide-form__title { font: 700 clamp(20px, 5.9vw, 24px)/1.15 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; }
-.guide-form__sub { font: italic 400 13px/1.35 var(--sans); color: var(--grey-700); }
+.guide-form__sub { max-width: 30em; font: 400 13px/1.35 var(--sans); color: var(--grey-700); text-wrap: balance; }
 .guide-form__rule { height: 1px; background: rgba(13, 13, 13, 0.16); }
 
 /* The fields: a small label, and a dotted line to write on. */
@@ -1923,9 +1979,11 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .js-reveal :where([data-reveal]:not([data-reveal="children"]), [data-reveal="children"] > *) { opacity: 1 !important; transform: none !important; transition: none !important; }
   .fan .fan__item { opacity: 1 !important; transform: none !important; transition: none !important; visibility: visible !important; }
   .phone:not(.phone--twin) { transform: none !important; visibility: visible !important; }
-  .phone--twin { --shift: 0px !important; }
-  .phone .bubble.is-off { display: block !important; }
-  .phone .turn.is-off { display: flex !important; }
+  .phone--twin { transform: scale(var(--k, 0.5526)) !important; }
+  .fan__chat { translate: none !important; }
+  .phone :is(.msg, .msg-group).is-off { display: flex !important; }
+  .fan .fan__chat { opacity: 1 !important; transform: none !important; }
+  .connected .phone { opacity: 1 !important; }
   .site-header { position: absolute; }
   .fall-layer, .intro-replay, .scroll-cue, .guide-form { display: none !important; }
   .connected .tex-bg { opacity: 1 !important; }

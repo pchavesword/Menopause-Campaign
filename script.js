@@ -292,7 +292,8 @@ const OTHER_RECEIPTS = [
   const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = reduceQuery.matches;
   reduceQuery.addEventListener?.('change', (event) => { reducedMotion = event.matches; });
-  const MOMENT_2_AT = 0.85; // where moment 2 rests, as a share of the pinned scroll
+  const MOMENT_2_AT = 1;    // where moment 2 rests, as a share of the pinned scroll: at its very end,
+                            // so the next scroll after it moves the page (no pinned stretch left over)
   const S = RECEIPT_SETTINGS;
 
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -1798,17 +1799,13 @@ const OTHER_RECEIPTS = [
 // The chat (desktop): the phone fades in first, then the messages arrive one
 // by one, each pushing the ones before it up, as in a chat. It plays once.
 //
-// The journey (desktop): when the card comes into view, the phone flies down
-// to it in one movement, straight down and down to the card's size, whatever
-// the page is doing meanwhile (it moves over the page, not with the scroll).
-// It lands to the right of its place in the fan. There a copy of the phone
-// that lives in the card takes over (it sits behind the other screens, which
-// the flying phone cannot), and the other two screens come in from the right
-// and push it left into place, one after the other; the pod comes last.
-// Scrolling back up to the first section undoes it: the screens leave, the
-// phone flies back. styles.css holds the movements; this script measures the
-// two places, decides when to go, and keeps the steps in order, also when
-// the visitor turns round half way.
+// The journey (desktop): the card under the section already shows the other
+// two screens and the pod, gathered a little to the left, with the phone's
+// place empty. When the card comes into view, the phone in the first section
+// fades out downwards and the card's own copy of it (.phone--twin) fades in
+// at its place from a little above, while the others spread out to make
+// room: the movement is suggested, not shown. Scrolling back up undoes it.
+// styles.css holds the movements; this script decides when.
 //
 // Phones, tablets and "reduce motion": nothing moves. The phone shows the
 // whole conversation and the card shows its three screens and the pod.
@@ -1834,8 +1831,8 @@ const OTHER_RECEIPTS = [
 
   // ---- The chat ----
   const thread = phone.querySelector('.phone__thread');
-  const bubbles = [...phone.querySelectorAll('.bubble')];
-  const WAITS = [450, 800, 850, 800, 750]; // ms before each message
+  const messages = [...phone.querySelectorAll('.msg')];
+  const WAITS = [450, 1300, 1500]; // ms before each message
   let chat = 'ready'; // ready → waiting (messages hidden) → playing → done
   let timer;
 
@@ -1848,30 +1845,25 @@ const OTHER_RECEIPTS = [
   // One message arrives: it takes its room at the bottom, and everything
   // above starts where it was and slides up out of its way.
   const send = (i) => {
-    const bubble = bubbles[i];
-    const turn = bubble.closest('.turn');
-    const who = turn.querySelector('.turn__who');
-    const newTurn = turn.classList.contains('is-off');
+    const msg = messages[i];
+    const balloon = msg.querySelector('.msg__balloon');
+    const who = msg.querySelector('.msg__who');
     const before = thread.offsetHeight;
-    bubble.classList.remove('is-off');
-    turn.classList.remove('is-off');
+    msg.classList.remove('is-off');
+    msg.closest('.msg-group').classList.remove('is-off');
     const rise = thread.offsetHeight - before;
     if (thread.animate) {
-      const slide = { duration: 420, easing: EASE };
-      thread.animate([{ transform: `translateY(${rise}px)` }, { transform: 'none' }], slide);
-      bubble.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE });
-      // The photo belongs beside the turn's last message: it fades in with a
-      // new turn, and holds still while a second message slides in above it.
-      if (who && newTurn) who.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
-      else if (who) who.animate([{ transform: `translateY(${-rise}px)` }, { transform: 'none' }], slide);
+      thread.animate([{ transform: `translateY(${rise}px)` }, { transform: 'none' }], { duration: 480, easing: EASE });
+      balloon.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EASE });
+      if (who) who.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
     }
-    if (i + 1 < bubbles.length) timer = setTimeout(() => send(i + 1), WAITS[i + 1]);
+    if (i + 1 < messages.length) timer = setTimeout(() => send(i + 1), WAITS[i + 1]);
     else finishChat();
   };
-  if (wide.matches && !reduce.matches && thread && bubbles.length) {
+  if (wide.matches && !reduce.matches && thread && messages.length) {
     chat = 'waiting';
     phone.classList.add('is-live');
-    bubbles.forEach((bubble) => { bubble.classList.add('is-off'); bubble.closest('.turn').classList.add('is-off'); });
+    messages.forEach((msg) => { msg.classList.add('is-off'); msg.closest('.msg-group').classList.add('is-off'); });
     // It starts once most of the phone is on screen.
     const seen = new IntersectionObserver(([entry]) => {
       if (entry.intersectionRatio < 0.6) return;
@@ -1884,99 +1876,42 @@ const OTHER_RECEIPTS = [
   }
 
   // ---- The journey ----
-  const FLIGHT = 950;  // ms, the same as the phone's transition in styles.css
   let travel = false;
   let target = 'up';   // where the phone belongs: 'up' (first section) or 'down' (the card)
-  let landed = false;  // its copy in the card has taken over
   let queued = false;
-  let landTimer;
-  let leaveTimer;
-  let stepTimers = [];
 
-  // The other screens push the phone into place, one after the other.
-  const startSteps = () => {
-    fan.classList.add('is-in', 'is-step1');
-    stepTimers = [
-      setTimeout(() => fan.classList.add('is-step2'), 430),
-      setTimeout(() => fan.classList.add('is-step3'), 880),
-    ];
-  };
-  const stopSteps = () => {
-    stepTimers.forEach(clearTimeout);
-    stepTimers = [];
-    fan.classList.remove('is-step1', 'is-step2', 'is-step3');
-  };
-  // The flight down has ended: the copy in the card takes over.
-  const land = () => {
-    clearTimeout(landTimer);
-    if (target !== 'down' || landed || !section.classList.contains('is-down')) return;
-    landed = true;
-    section.classList.add('is-landed');
-    if (chat !== 'done') finishChat(); // the copy shows the whole conversation
-    startSteps();
-  };
-  // The other screens have left: the phone itself is back, and flies up.
-  const takeOff = () => {
-    if (target !== 'up' || !landed) return;
-    landed = false;
-    fan.classList.remove('is-in');
-    section.classList.remove('is-landed', 'is-down');
-  };
-  // Straight to where it belongs, with no movement.
-  const jump = () => {
-    stopSteps();
-    section.classList.add('no-fly');
-    fan.classList.add('no-fly');
-    landed = target === 'down';
-    section.classList.toggle('is-down', landed);
-    section.classList.toggle('is-landed', landed);
-    fan.classList.toggle('is-in', landed);
-    if (landed) {
-      fan.classList.add('is-step1', 'is-step2', 'is-step3');
-      if (chat !== 'done') finishChat();
-    }
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      section.classList.remove('no-fly');
-      fan.classList.remove('no-fly');
-    }));
+  const show = (down) => {
+    if (down && chat !== 'done') finishChat(); // both show the whole conversation
+    section.classList.toggle('is-landed', down);
+    fan.classList.toggle('is-in', down);
   };
   const setTarget = (next, instant) => {
     if (next === target && !instant) return;
     target = next;
-    clearTimeout(landTimer);
-    clearTimeout(leaveTimer);
-    if (instant) { jump(); return; }
-    if (next === 'down') {
-      if (landed) startSteps(); // it was about to leave: the screens come back
-      else {
-        section.classList.add('is-down');
-        landTimer = setTimeout(land, FLIGHT + 200); // in case the transition's end goes unheard
-      }
-    } else if (landed) {
-      stopSteps();
-      leaveTimer = setTimeout(takeOff, 260);
-    } else section.classList.remove('is-down'); // turned round in mid-flight
+    if (instant) {
+      section.classList.add('no-fly');
+      fan.classList.add('no-fly');
+      show(next === 'down');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        section.classList.remove('no-fly');
+        fan.classList.remove('no-fly');
+      }));
+    } else show(next === 'down');
   };
-  phone.addEventListener('transitionend', (event) => {
-    if (event.target === phone && event.propertyName === 'transform') land();
-  });
 
-  // When to go. The two places rarely fit on the screen together, so on the
-  // way down the phone leaves at the point where as much of its place in the
-  // card is in view as is still in view of the phone itself. On a tall
-  // screen, where both fit, it waits until the phone has reached the top of
-  // the screen (60px from it), so the chat has had its time. On the way back
-  // up it returns once the page has moved a good bit further. In between, it
-  // stays where it is.
+  // When to go. Down: once the phone's place in the card is well into view
+  // (its top 80% of the way down the screen) and the phone up in the first
+  // section has reached the top of the screen (60px from it), so on a tall
+  // screen the chat has had its time. Up: once the page has gone back a good
+  // bit further. In between, it stays where it is.
   const where = () => {
     const vh = window.innerHeight;
     const a = visual.getBoundingClientRect(); // the phone's place up here
     const b = slot.getBoundingClientRect();
-    const fall = b.top - new DOMMatrixReadOnly(getComputedStyle(card).transform).m42 - a.top; // without the page's fade-in
-    const downAt = Math.min(60, (a.height * (vh - fall) - a.height * b.height) / (a.height + b.height));
-    const upAt = downAt + Math.max(110, 0.13 * vh);
-    if (a.top <= downAt) return 'down';
-    if (a.top >= upAt) return 'up';
+    const hold = Math.max(110, 0.13 * vh);
+    const slotAt = 0.8 * vh;
+    if (b.top <= slotAt && a.top <= 60) return 'down';
+    if (b.top >= slotAt + hold || a.top >= 60 + hold) return 'up';
     return null;
   };
   const check = (instant) => {
@@ -1992,39 +1927,30 @@ const OTHER_RECEIPTS = [
     requestAnimationFrame(check);
   };
 
-  // Where the two places are. Called again whenever the layout may have changed.
+  // Sizes, and whether the journey is on. Called again whenever the layout may have changed.
   const measure = () => {
     const phoneW = parseFloat(getComputedStyle(phone).width);
     const slotW = parseFloat(getComputedStyle(slot).width);
     if (!(phoneW > 0) || !(slotW > 0)) return;
-    const size = slotW / phoneW; // the card's phone over the full-size one
-    twin.style.setProperty('--k', size.toFixed(5));
+    twin.style.setProperty('--k', (slotW / phoneW).toFixed(5));
     if (!wide.matches || reduce.matches) {
       if (chat !== 'done') finishChat();
       if (!travel) return;
       travel = false;
       target = 'up';
-      landed = false;
-      clearTimeout(landTimer);
-      clearTimeout(leaveTimer);
-      stopSteps();
-      section.classList.remove('is-travel', 'is-down', 'is-landed');
+      section.classList.remove('is-travel', 'is-landed');
       fan.classList.remove('is-armed', 'is-in');
       return;
     }
-    const first = !travel;
-    travel = true;
-    section.classList.add('is-travel');
-    fan.classList.add('is-armed');
-    // The phone's place up here is the middle of its column; the page's
-    // fade-in may still be moving the card, so that is left out.
-    const a = visual.getBoundingClientRect();
-    const b = slot.getBoundingClientRect();
-    const lift = new DOMMatrixReadOnly(getComputedStyle(card).transform).m42;
-    section.style.setProperty('--fly-y', `${(b.top - lift - a.top).toFixed(2)}px`);
-    section.style.setProperty('--fly-s', size.toFixed(5));
-    fan.style.setProperty('--push', `${(a.left + a.width / 2 - (b.left + b.width / 2)).toFixed(2)}px`);
-    check(first); // the first time, straight into place
+    if (!travel) {
+      travel = true;
+      section.classList.add('is-travel');
+      fan.classList.add('is-armed');
+      // The card shows at once on desktop: a card still fading in would show
+      // the phone's copy faded too.
+      card.classList.add('is-visible');
+    }
+    check(true); // straight into place: the first time, or after the layout changed
   };
 
   measure();
@@ -2032,25 +1958,17 @@ const OTHER_RECEIPTS = [
   window.addEventListener('resize', measure);
   window.addEventListener('load', measure);
   document.fonts?.ready.then(measure);
-  if ('ResizeObserver' in window) {
-    const watch = new ResizeObserver(measure);
-    watch.observe(section);
-    watch.observe(card);
-  }
   const onQuery = () => measure();
   [wide, reduce].forEach((query) => (query.addEventListener ? query.addEventListener('change', onQuery) : query.addListener(onQuery)));
 })();
 
 // "The women behind the claims": a carousel that moves side to side. The
 // slides are a scroll-snapping row (styles.css), so a swipe or a sideways
-// scroll works by itself; this adds the turns. The bar under the slide on
-// show fills up (over --turn); when it is full the row glides on to the next
-// slide, and after the last one back to the first. A click on a bar goes
-// straight to that slide; the two arrows after the bars go one slide back
-// or forward. The turn waits while the pointer or the keyboard
-// focus is on the carousel, while it is off screen, and while the video
-// plays. The video pauses when its slide moves out of view or the carousel
-// leaves the screen. With "reduce motion" nothing moves on by itself.
+// scroll works by itself. It never moves on by itself: it always starts on
+// the first slide (the member video), and the visitor moves it with the two
+// arrows, a click on a bar (straight to that slide), the arrow keys or a
+// swipe. The bar of the slide on show is filled. The video pauses when its
+// slide moves out of view or the carousel leaves the screen.
 (() => {
   const section = document.querySelector('.voices');
   if (!section) return;
@@ -2064,34 +1982,27 @@ const OTHER_RECEIPTS = [
   const pauseVideos = (except) => slides.forEach((slide) => {
     if (slide !== except) slide.querySelectorAll('video').forEach((video) => video.pause());
   });
-  // Show whose turn it is: bars before it full, its own bar filling from empty.
   const mark = (index) => {
     current = index;
     pauseVideos(slides[index]);
     bars.forEach((bar, i) => {
-      bar.classList.remove('is-active');
-      bar.classList.toggle('is-done', i < current);
+      bar.classList.toggle('is-active', i === current);
       if (i === current) bar.setAttribute('aria-current', 'true');
       else bar.removeAttribute('aria-current');
     });
-    void bars[current].offsetWidth; // restart the fill, even if this bar was already the one on show
-    bars[current].classList.add('is-active');
   };
   const go = (index) => {
     const next = (index + slides.length) % slides.length;
     track.scrollTo({ left: slides[next].offsetLeft - track.offsetLeft });
     mark(next);
   };
-  bars.forEach((bar, i) => {
-    bar.addEventListener('click', () => go(i));
-    bar.querySelector('span').addEventListener('animationend', () => { if (i === current) go(current + 1); });
-  });
-  // The arrows: one slide back or forward, round and round like the turns.
+  bars.forEach((bar, i) => bar.addEventListener('click', () => go(i)));
+  // The arrows: one slide back or forward, round and round.
   section.querySelectorAll('.voices__arrow').forEach((arrow) => {
     arrow.addEventListener('click', () => go(current + Number(arrow.dataset.dir)));
   });
 
-  // Swiped or scrolled by hand: once it settles, the slide it rests on has the turn.
+  // Swiped or scrolled by hand: once it settles, the slide it rests on is the one on show.
   let settle;
   track.addEventListener('scroll', () => {
     clearTimeout(settle);
@@ -2106,31 +2017,16 @@ const OTHER_RECEIPTS = [
     if (event.key === 'ArrowRight') { event.preventDefault(); go(current + 1); }
     if (event.key === 'ArrowLeft') { event.preventDefault(); go(current - 1); }
   });
-
-  const waiting = { pointer: false, focus: false, away: true, video: false };
-  const wait = (why, on) => {
-    waiting[why] = on;
-    section.classList.toggle('is-paused', Object.values(waiting).some(Boolean));
-  };
-  carousel.addEventListener('pointerenter', () => wait('pointer', true));
-  carousel.addEventListener('pointerleave', () => wait('pointer', false));
-  carousel.addEventListener('focusin', () => wait('focus', true));
-  carousel.addEventListener('focusout', () => wait('focus', false));
-  // Media events don't bubble, so they are caught on the way down (capture).
-  carousel.addEventListener('play', () => wait('video', true), true);
-  carousel.addEventListener('pause', () => wait('video', false), true);
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      wait('away', !entry.isIntersecting);
-      if (!entry.isIntersecting) pauseVideos(null);
-    }, { threshold: 0.3 }).observe(carousel);
-  } else wait('away', false);
+    new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) pauseVideos(null); }, { threshold: 0.3 }).observe(carousel);
+  }
 
+  // Always the first slide, even if the browser brings back a scrolled row.
+  track.scrollLeft = 0;
   mark(0);
 })();
 
-// Whitepaper page carousel: arrows, a page counter and a slow autoplay that
-// pauses while the visitor hovers, focuses or has scrolled the pages themselves.
+// Whitepaper page carousel: arrows and a page counter. It never moves on by itself.
 (() => {
   const carousel = document.querySelector('.wp-carousel');
   if (!carousel) return;
@@ -2158,7 +2054,7 @@ const OTHER_RECEIPTS = [
   };
 
   // The counter is a live region: screen readers hear the page number when the
-  // visitor turns a page, not every time the autoplay does.
+  // visitor turns a page.
   const live = card.querySelector('.wp-carousel__count');
   const announce = (on) => live.setAttribute('aria-live', on ? 'polite' : 'off');
   card.querySelectorAll('.wp-carousel__btn').forEach((btn) => {
@@ -2174,16 +2070,6 @@ const OTHER_RECEIPTS = [
     settle = setTimeout(() => { current.textContent = index() + 1; }, 60);
   }, { passive: true });
 
-  let paused = false;
-  let onScreen = false;
-  card.addEventListener('pointerenter', () => { paused = true; });
-  card.addEventListener('pointerleave', () => { paused = false; });
-  card.addEventListener('focusin', () => { paused = true; });
-  card.addEventListener('focusout', () => { paused = false; });
-  new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; }, { threshold: 0.4 }).observe(card);
-  setInterval(() => {
-    if (!paused && onScreen && !document.hidden && !reduceQuery.matches) { announce(false); go(index() + 1); }
-  }, 4500);
 })();
 
 // Cost of menopause calculator.

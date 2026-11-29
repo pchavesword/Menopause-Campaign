@@ -122,7 +122,7 @@ const RECEIPT_SETTINGS = {
   edgeRough: 1,        // how uneven the long sides of the paper are, as if cut by hand (0 = ruler-straight)
   titleDelay: 0.4,     // the intro's title: seconds from the background starting to appear to the first word
   titleStagger: 0.2,   // seconds between one word and the next
-  titleLastStagger: 0.5, // seconds before the last word ("menopause"): a longer pause
+  titleLastStagger: 0.2, // seconds before the last word ("menopause"): the same as the others, no pause
   titleHold: 0.8,      // seconds from the last word appearing to the receipt appearing
   unrollSeconds: 4,    // the receipt: on the roll -> hanging from the top of the hero
   unrollEase: 4,       // how the roll comes down: 1 = even speed, higher = a slower start that speeds up
@@ -1865,6 +1865,45 @@ const OTHER_RECEIPTS = [
     }, { threshold: 0.6 });
     seen.observe(rest);
   }
+})();
+
+// The Meet card's three phones: the next one comes to the front, round and
+// round, and the others move back a place. On desktop (a mouse that can
+// hover) it happens when the pointer comes onto the fan; elsewhere with a
+// tap, and with Enter or Space when the fan has focus. styles.css places the
+// phones by data-pos (1 front, 2 middle, 3 back) and glides them there.
+(() => {
+  const fan = document.querySelector('.fan');
+  const phones = fan ? [...fan.querySelectorAll('.fan__phone')] : [];
+  if (phones.length < 2) return;
+  let order = phones.slice().sort((a, b) => a.dataset.pos - b.dataset.pos);
+  let lastSwap = 0;
+  const place = () => order.forEach((phone, i) => { phone.dataset.pos = String(i + 1); });
+  const next = () => {
+    order = [...order.slice(1), order[0]];
+    lastSwap = performance.now();
+    place();
+  };
+  const hover = matchMedia('(hover: hover) and (pointer: fine)');
+  fan.classList.add('is-interactive');
+  fan.tabIndex = 0;
+  fan.setAttribute('role', 'button');
+  fan.setAttribute('aria-label', `${fan.getAttribute('aria-label')}. Press to bring the next phone to the front.`);
+  // Hover: once each time the mouse comes onto the fan (moving within it
+  // swaps nothing, so a phone gliding under the pointer cannot swap back).
+  fan.addEventListener('pointerenter', (event) => {
+    if (!hover.matches || event.pointerType !== 'mouse' || performance.now() - lastSwap < 650) return;
+    next();
+  });
+  fan.addEventListener('click', (event) => {
+    if (hover.matches && event.pointerType === 'mouse') return; // the mouse already did it on hover
+    next();
+  });
+  fan.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    next();
+  });
 })();
 
 // "The women behind the claims": a carousel that moves side to side. The

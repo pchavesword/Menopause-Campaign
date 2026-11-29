@@ -952,23 +952,38 @@ html:not(.js) .collage { display: none; }
 .points li > p:last-child { font-size: var(--body-s); line-height: var(--lh-body); }
 
 .meet__visual { align-self: center; width: min(440px, 100%); margin-bottom: 34px; }
-/* The fan: three phones, each a size up on the one behind it, overlapping a
-   good deal, and the pod in front. Everything is placed and sized in percent
-   of the fan (446 × 516 at the design's phone sizes), so the pod always
-   keeps its size next to the phones, whatever the screen. */
-.fan { position: relative; aspect-ratio: 446.06 / 516.2; }
+/* The fan: three phones overlapping a good deal, each place a size up on the
+   one behind it (back, middle, front: data-pos 3, 2, 1), and the pod in front
+   of them all. Everything is sized in percent of the fan (446 × 516 at the
+   design's phone sizes), so the pod always keeps its size next to the
+   phones. Every phone is the front phone's size and is moved and shrunk
+   into its place, so script.js can swap places and the phones glide there. */
+.fan { position: relative; aspect-ratio: 446.06 / 516.2; outline-offset: 8px; }
 .fan__item { position: absolute; height: auto; }
-.fan__chat { left: 0; top: 10.63%; width: 37.17%; aspect-ratio: 165.79 / 350; container-type: inline-size; }
-/* The two pictures have the kit's rounder corners cut into them; the white
-   behind them fills those out to the chat phone's corners. */
-.fan__session, .fan__exercise { border-radius: 13.333% / 6.316%; background: var(--white); }
-.fan__session { left: 14.8%; top: 4.64%; width: 42.48%; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05); }
-.fan__exercise { left: 33.63%; top: 0; width: 47.79%; box-shadow: 0 9px 32px rgba(0, 0, 0, 0.05); }
-.fan__pod { left: 11.74%; top: 56.71%; width: 88.26%; }
+.fan__phone {
+  left: 0;
+  top: 0;
+  width: 47.79%;
+  aspect-ratio: 213.16 / 450;
+  border-radius: 16.667% / 7.895%; /* the corners of the phone in the pictures */
+  transform-origin: 0 0;
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1), box-shadow 0.6s ease;
+}
+.fan__phone[data-pos="1"] { z-index: 3; transform: translate(70.37%, 0); box-shadow: 0 9px 32px rgba(0, 0, 0, 0.06); }
+.fan__phone[data-pos="2"] { z-index: 2; transform: translate(30.97%, 5.32%) scale(0.8889); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05); }
+.fan__phone[data-pos="3"] { z-index: 1; transform: translate(0, 12.19%) scale(0.7778); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05); }
+.fan__pod { z-index: 4; left: 11.74%; top: 56.71%; width: 88.26%; pointer-events: none; }
+.fan.is-interactive { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .fan__phone { transition: none; }
+}
 /* The chat phone again: script.js copies the phone from the section above
    into .fan__chat. It is drawn at the slot's width (cqw: the slot is a
-   container), so everything inside it scales with it. */
-.fan .phone--twin { --pw: 100cqw; position: absolute; left: 0; top: 0; }
+   container), so everything inside it scales with it, with the same
+   corners as the phones in the pictures. */
+.fan__chat { container-type: inline-size; }
+.fan .phone--twin { --pw: 100cqw; position: absolute; left: 0; top: 0; border-radius: calc(45 * var(--pu)); box-shadow: none; }
+.fan .phone--twin .phone__screen { border-radius: calc(40 * var(--pu)); }
 
 /* ==========================================================================
    Section 3 — savings calculator (on the page straight after Sarah's story)
@@ -1176,11 +1191,10 @@ html:not(.js) .collage { display: none; }
 .voices__slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: center; gap: var(--stack-lg); }
 
 .voice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--stack-lg); }
-.voice__mark { width: 29px; height: 27px; margin-bottom: -8px; }
+.voice__mark { width: 18px; height: 17px; margin-bottom: -8px; }
 .voice__quote { max-width: 446px; font: italic 400 clamp(36px, 22px + 2.6vw, 48px)/1.1 var(--serif); }
 /* A quote on its own: smaller (32px at 1.3), with a smaller quote mark, so it stays a few lines */
 .voice--solo { max-width: 711px; }
-.voice--solo .voice__mark { width: 18px; height: 17px; }
 .voice--solo .voice__quote { max-width: none; font-size: clamp(24px, 16px + 2vw, 32px); line-height: 1.3; }
 .byline { font-size: var(--body-m); font-weight: 500; line-height: var(--lh-body); }
 .byline > span { display: block; max-width: 400px; margin-top: 20px; font-size: var(--body-s); font-weight: 400; }
@@ -1540,7 +1554,7 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
   .meet__card { padding: 51px var(--inset-feature) 34px; align-items: center; }
   .meet__copy { padding-bottom: 26px; }
   .meet__intro { gap: var(--stack-lg); }
-  .meet__visual { justify-self: end; width: min(540px, 100%); margin: 0; }
+  .meet__visual { justify-self: end; width: min(486px, 100%); margin: 0; }
 
   /* Copy on the left, 64px in (in line with what is inside the cards above
      and below); the phone centred in the right-hand part. The panel is as
@@ -1946,7 +1960,9 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* ---------- Phones and tablets: spacing and order (below 1024px) ---------- */
 @media (max-width: 1023px) {
   .intro-replay { display: none; } /* the intro plays once; no replay button */
-  .sarah { padding-top: clamp(96px, 16vw, 112px); } /* clear of the navbar */
+  .sarah { margin-top: 40px; } /* a little more room under the hero */
+  .intro-title { line-height: 1.3; }
+  .connected__visual { display: none; } /* the chat phone: desktop only, for now */
   .calc__title { font-size: clamp(26px, 20px + 1.5vw, 32px); }
   /* Meet card: more room inside, smaller phones. */
   .meet__card { padding: 40px 28px 0; }

@@ -492,10 +492,13 @@
           <div><a class="btn btn--secondary meet__cta" href="https://hubs.ly/Q04GjnQ10" target="_blank" rel="noopener">Learn more about Bloom<span class="sr-only"> (opens in a new tab)</span></a></div>
         </div>
         <div class="meet__visual">
-          <div class="fan" role="img" aria-label="The Sword app on three phones: a chat with the care team, a guided session and a pelvic floor exercise, beside the Bloom pod">
-            <div class="fan__item fan__chat" aria-hidden="true"></div>
-            <img class="fan__item fan__session" src="assets/app-session.webp" alt="" width="569" height="1200" loading="lazy">
-            <img class="fan__item fan__exercise" src="assets/app-exercise.webp" alt="" width="640" height="1350" loading="lazy">
+          <!-- Three phones (front, middle, back) and the pod. script.js brings
+               the next phone to the front: on hover on desktop, on a tap or a
+               key press elsewhere. -->
+          <div class="fan" role="img" aria-label="The Sword app on three phones: a chat with the care team, a pelvic floor exercise and a guided session, beside the Bloom pod">
+            <div class="fan__item fan__phone fan__chat" data-pos="1" aria-hidden="true"></div>
+            <img class="fan__item fan__phone fan__exercise" data-pos="2" src="assets/app-exercise.webp" alt="" width="640" height="1350" loading="lazy">
+            <img class="fan__item fan__phone fan__session" data-pos="3" src="assets/app-session.webp" alt="" width="569" height="1200" loading="lazy">
             <img class="fan__item fan__pod" src="assets/bloom-pod.webp" alt="" width="505" height="287" loading="lazy">
           </div>
         </div>

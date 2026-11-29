@@ -75,6 +75,8 @@ The desktop design width is 1440px, with a 20px page margin on all four sides; t
 
 **Sources.** Every data point carries a small number (`.fn`) linking to its line in the Sources list (`.sources`, between the FAQ and the closing section: 10px, `--grey-500`, two columns from 768px). Numbers follow the page: 1 to 3 in section 2, 4 to 7 in the outcomes (the FAQ's claims study points back to 4), 8 for the white paper benchmarks ($216M / $1.68B and 175 days share it), 9 for the 14.7% in the FAQ. The 87% (source 6) is still subject to Clinical confirmation.
 
+- **Phones and tablets (below 1024px), spacing and order:** sections are further apart (`--layout-section-gap` at least 96px, `--layout-section-gap-lg` at least 120px); the intro has no replay button; section 2 starts clear of the navbar; the calculator's title is smaller (26px on phones); the Meet card has 40px above and 28px at the sides, with smaller phones; all three quotes are one size and every slide starts at the top; the report card has 28px of padding, smaller pages, "Download the guide" straight after the points and the arrows on the right under the pages.
+
 ## Interactions
 
 All of these live in `script.js`; the matching styles are commented in `styles.css`.

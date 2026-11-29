@@ -64,8 +64,8 @@
   --layout-page-margin: 20px;                       /* screen edge to the panels */
   --layout-panel-gap: 20px;                         /* between panels that sit together */
   --layout-content-inset: 80px;                     /* side padding of a section (content is 1240 wide at 1440); also between the two halves of a split panel */
-  --layout-section-gap: clamp(72px, 8.4vw, 120px);  /* between sections, down to "Meet Sword Women's Health" */
-  --layout-section-gap-lg: clamp(96px, 12.5vw, 180px); /* above every section after it */
+  --layout-section-gap: clamp(96px, 8.4vw, 120px);  /* between sections, down to "Meet Sword Women's Health" */
+  --layout-section-gap-lg: clamp(120px, 12.5vw, 180px); /* above every section after it */
   --layout-column-gap: 24px;                        /* between columns, and between cards in a row */
   /* Stack: vertical rhythm inside a section */
   --stack-xl: 48px;                                 /* section heading to the content under it */
@@ -782,8 +782,10 @@ html:not(.js) .collage { display: none; }
 .connected > :not(.tex-bg) { position: relative; z-index: 1; }
 /* The texture fades in once the section's top has come up to the middle of
    the screen, and out again if it goes back down (script.js adds .is-lit). */
-.js-reveal .connected .tex-bg { opacity: 0; transition: opacity 1.4s ease; }
-.js-reveal .connected.is-lit .tex-bg { opacity: 1; }
+/* Each layer fades, not the box around them: Safari clips a fading box to
+   its own edges, which cut the texture off at the top of the section. */
+.js-reveal .connected .tex { opacity: 0; transition: opacity 1.4s ease; }
+.js-reveal .connected.is-lit .tex { opacity: 1; }
 .connected__copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--stack-lg); max-width: 514px; }
 .connected__copy .display { font-size: var(--display-l); }
 .connected__copy > p:not(.eyebrow) { max-width: 410px; }
@@ -1270,10 +1272,6 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
 .whitepaper__points strong { font-weight: 700; }
 /* The button, then the carousel's arrows beside it. */
 .whitepaper__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--stack-md); width: 100%; }
-/* Phones: no room for both in a row: the button, then the arrows under it. */
-@media (max-width: 639px) {
-  .whitepaper__actions { flex-direction: column; align-items: flex-start; }
-}
 
 /* Page carousel: a scroll-snapping row of pages; the next page peeks in.
    script.js wires up the arrows, the counter and a slow autoplay. */
@@ -1945,6 +1943,28 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   * { transition: none !important; }
 }
 
+/* ---------- Phones and tablets: spacing and order (below 1024px) ---------- */
+@media (max-width: 1023px) {
+  .intro-replay { display: none; } /* the intro plays once; no replay button */
+  .sarah { padding-top: clamp(96px, 16vw, 112px); } /* clear of the navbar */
+  .calc__title { font-size: clamp(26px, 20px + 1.5vw, 32px); }
+  /* Meet card: more room inside, smaller phones. */
+  .meet__card { padding: 40px 28px 0; }
+  .meet__visual { width: min(300px, 82%); margin-bottom: 40px; }
+  /* Quotes: one size for all three, every slide starting at the top. */
+  .voices__slide { justify-content: flex-start; }
+  .voices__slide--video .voice__quote { font-size: clamp(24px, 16px + 2vw, 32px); line-height: 1.3; }
+  /* Report: more room inside, smaller pages, the button straight after the
+     points and the arrows on the right under the pages. */
+  .whitepaper { --pad: 28px; }
+  .whitepaper__actions { display: contents; }
+  .whitepaper__text { order: 1; }
+  .whitepaper__actions > .btn { order: 2; }
+  .wp-carousel { order: 3; }
+  .wp-carousel__controls { order: 4; align-self: flex-end; }
+  .wp-carousel__slide { flex-basis: min(66%, 360px); }
+}
+
 /* ==========================================================================
    Print: everything visible, nothing fixed or floating over the content
    ========================================================================== */
@@ -1954,5 +1974,5 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .phone :is(.msg, .msg-group).is-off { display: flex !important; }
   .site-header { position: absolute; }
   .fall-layer, .intro-replay, .scroll-cue, .guide-form { display: none !important; }
-  .connected .tex-bg { opacity: 1 !important; }
+  .connected .tex { opacity: 1 !important; }
 }

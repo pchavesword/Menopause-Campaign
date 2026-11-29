@@ -1799,25 +1799,16 @@ const OTHER_RECEIPTS = [
 // The chat (desktop): the phone fades in first, then the messages arrive one
 // by one, each pushing the ones before it up, as in a chat. It plays once.
 //
-// The journey (desktop): the card under the section already shows the other
-// two screens and the pod, gathered a little to the left, with the phone's
-// place empty. When the card comes into view, the phone in the first section
-// fades out downwards and the card's own copy of it (.phone--twin) fades in
-// at its place from a little above, while the others spread out to make
-// room: the movement is suggested, not shown. Scrolling back up undoes it.
-// styles.css holds the movements; this script decides when.
+// The card shows a still copy of the phone with the whole conversation, beside
+// the other two screens and the pod.
 //
 // Phones, tablets and "reduce motion": nothing moves. The phone shows the
 // whole conversation and the card shows its three screens and the pod.
 (() => {
-  const section = document.querySelector('.connected');
-  const visual = section?.querySelector('.connected__visual');
-  const rest = visual?.querySelector('.phone-rest');
+  const rest = document.querySelector('.connected .phone-rest');
   const phone = rest?.querySelector('.phone');
-  const fan = document.querySelector('.fan');
-  const slot = fan?.querySelector('.fan__chat');
-  const card = fan?.closest('.meet__card');
-  if (!phone || !slot || !card) return;
+  const slot = document.querySelector('.fan__chat');
+  if (!phone || !slot) return;
 
   // The card's own phone: a copy with the whole conversation in it.
   const twin = phone.cloneNode(true);
@@ -1832,7 +1823,7 @@ const OTHER_RECEIPTS = [
   // ---- The chat ----
   const thread = phone.querySelector('.phone__thread');
   const messages = [...phone.querySelectorAll('.msg')];
-  const WAITS = [450, 1300, 1500]; // ms before each message
+  const WAITS = [450, 800, 900, 1000, 850]; // ms before each message
   let chat = 'ready'; // ready → waiting (messages hidden) → playing → done
   let timer;
 
@@ -1874,92 +1865,6 @@ const OTHER_RECEIPTS = [
     }, { threshold: 0.6 });
     seen.observe(rest);
   }
-
-  // ---- The journey ----
-  let travel = false;
-  let target = 'up';   // where the phone belongs: 'up' (first section) or 'down' (the card)
-  let queued = false;
-
-  const show = (down) => {
-    if (down && chat !== 'done') finishChat(); // both show the whole conversation
-    section.classList.toggle('is-landed', down);
-    fan.classList.toggle('is-in', down);
-  };
-  const setTarget = (next, instant) => {
-    if (next === target && !instant) return;
-    target = next;
-    if (instant) {
-      section.classList.add('no-fly');
-      fan.classList.add('no-fly');
-      show(next === 'down');
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        section.classList.remove('no-fly');
-        fan.classList.remove('no-fly');
-      }));
-    } else show(next === 'down');
-  };
-
-  // When to go. Down: once the phone's place in the card is well into view
-  // (its top 80% of the way down the screen) and the phone up in the first
-  // section has reached the top of the screen (60px from it), so on a tall
-  // screen the chat has had its time. Up: once the page has gone back a good
-  // bit further. In between, it stays where it is.
-  const where = () => {
-    const vh = window.innerHeight;
-    const a = visual.getBoundingClientRect(); // the phone's place up here
-    const b = slot.getBoundingClientRect();
-    const hold = Math.max(110, 0.13 * vh);
-    const slotAt = 0.8 * vh;
-    if (b.top <= slotAt && a.top <= 60) return 'down';
-    if (b.top >= slotAt + hold || a.top >= 60 + hold) return 'up';
-    return null;
-  };
-  const check = (instant) => {
-    queued = false;
-    if (!travel) return;
-    const next = where();
-    if (next) setTarget(next, instant === true);
-    else if (instant === true) setTarget(target, true);
-  };
-  const onScroll = () => {
-    if (queued || !travel) return;
-    queued = true;
-    requestAnimationFrame(check);
-  };
-
-  // Sizes, and whether the journey is on. Called again whenever the layout may have changed.
-  const measure = () => {
-    const phoneW = parseFloat(getComputedStyle(phone).width);
-    const slotW = parseFloat(getComputedStyle(slot).width);
-    if (!(phoneW > 0) || !(slotW > 0)) return;
-    twin.style.setProperty('--k', (slotW / phoneW).toFixed(5));
-    if (!wide.matches || reduce.matches) {
-      if (chat !== 'done') finishChat();
-      if (!travel) return;
-      travel = false;
-      target = 'up';
-      section.classList.remove('is-travel', 'is-landed');
-      fan.classList.remove('is-armed', 'is-in');
-      return;
-    }
-    if (!travel) {
-      travel = true;
-      section.classList.add('is-travel');
-      fan.classList.add('is-armed');
-      // The card shows at once on desktop: a card still fading in would show
-      // the phone's copy faded too.
-      card.classList.add('is-visible');
-    }
-    check(true); // straight into place: the first time, or after the layout changed
-  };
-
-  measure();
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', measure);
-  window.addEventListener('load', measure);
-  document.fonts?.ready.then(measure);
-  const onQuery = () => measure();
-  [wide, reduce].forEach((query) => (query.addEventListener ? query.addEventListener('change', onQuery) : query.addListener(onQuery)));
 })();
 
 // "The women behind the claims": a carousel that moves side to side. The

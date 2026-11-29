@@ -313,8 +313,7 @@
            is filled in by script.js. -->
       <div class="calc__card" data-reveal>
         <h2 class="display calc__title" id="calc-title">How much is menopause costing your plan?</h2>
-        <form class="calc__inputs" id="calc-inputs" aria-labelledby="calc-inputs-title">
-          <p class="eyebrow" id="calc-inputs-title">Client inputs</p>
+        <form class="calc__inputs" id="calc-inputs" aria-label="Client inputs">
 
           <div class="calc__slider-group">
             <div class="calc__lives">
@@ -350,7 +349,6 @@
         </form>
 
         <div class="calc__results">
-          <p class="eyebrow">Cost of menopause</p>
           <div class="calc__main">
             <p class="calc__total" data-calc="savings">$1,711,710</p>
             <p class="calc__label">Estimated savings, base case</p>
@@ -381,9 +379,7 @@
 
     <!-- Section 4 — one intake, one care team, one record: copy on the left,
          the app on a phone on the right, with Sarah’s chat with her care team.
-         On desktop the messages arrive one by one, and when the next
-         section’s card comes into view the phone flies down into it
-         (script.js). Its blurred
+         On desktop the messages arrive one by one (script.js). Its blurred
          texture is not clipped: it runs on past the section’s edges. -->
     <section class="panel panel--bleed section connected" aria-labelledby="connected-title">
       <div class="tex-bg" aria-hidden="true">
@@ -406,49 +402,54 @@
             <div class="phone__screen">
               <div class="phone__head">
                 <div class="phone__team" aria-hidden="true">
-                  <img src="assets/chat-care-team.webp" alt="" width="40" height="40">
+                  <img src="assets/chat-lauren.webp" alt="" width="40" height="40">
                   <img src="assets/chat-phoenix.svg" alt="" width="40" height="40">
-                  <img src="assets/chat-susan.webp" alt="" width="40" height="40">
+                  <img src="assets/avatar-sarah.webp" alt="" width="40" height="40">
                 </div>
-                <p class="phone__who"><b>Your Care Team</b><span>Susan, Phoenix, You</span></p>
+                <p class="phone__who"><b>Your Care Team</b><span>Lauren (DPT), Phoenix, You</span></p>
                 <img class="phone__gear" src="assets/ic-chat-gear.svg" alt="" width="24" height="24">
               </div>
               <div class="phone__chat">
                 <div class="phone__thread">
                   <div class="msg-group">
                     <div class="msg">
-                      <span class="msg__who" aria-hidden="true"></span>
+                      <img class="msg__who" src="assets/chat-lauren.webp" alt="" width="24" height="24">
                       <div class="msg__balloon">
-                        <p class="msg__name">Phoenix</p>
-                        <p class="msg__body">That’s frustrating. Last time, this breathing exercise helped. Want to try it now?</p>
-                        <div class="msg__card msg__card--media" aria-label="Mindset session: breathing exercise, 5 minutes">
-                          <img class="msg__photo" src="assets/chat-breathing.webp" alt="" width="640" height="357">
-                          <div class="msg__tags" aria-hidden="true"><span class="msg__tag">Mindset</span><span class="msg__tag"><img src="assets/ic-chat-timer.svg" alt="" width="16" height="16">5:00</span></div>
-                          <p class="msg__link msg__link--light" aria-hidden="true">Breathing exercise<img src="assets/ic-chat-arrow-white.svg" alt="" width="20" height="20"></p>
-                        </div>
-                        <p class="msg__time">02:47 AM</p>
+                        <p class="msg__name">Lauren</p>
+                        <p class="msg__body"><span class="sr-only">Lauren: </span>Good to talk today, Sarah. I’ve been through everything in your intake.</p>
+                        <p class="msg__time">10:00 AM</p>
                       </div>
                     </div>
                     <div class="msg">
-                      <img class="msg__who" src="assets/chat-phoenix.svg" alt="" width="24" height="24">
+                      <img class="msg__who" src="assets/chat-lauren.webp" alt="" width="24" height="24">
                       <div class="msg__balloon">
-                        <p class="msg__name">Phoenix</p>
-                        <p class="msg__body"><b class="msg__mention">Susan</b>, flagging this. Sarah is experiencing night sweats more frequently. Hormone therapy could be an option here.</p>
-                        <p class="msg__time">02:47 AM</p>
+                        <p class="msg__body">Tired in a way sleep doesn’t fix. Anxious. In pain. Losing words mid-sentence. That’s a lot to carry on your own.</p>
+                        <p class="msg__time">10:00 AM</p>
+                      </div>
+                    </div>
+                    <div class="msg">
+                      <img class="msg__who" src="assets/chat-lauren.webp" alt="" width="24" height="24">
+                      <div class="msg__balloon">
+                        <p class="msg__body">I’ll build your plan around all of it. It will include strength, movement and nutrition, and hormone therapy if it’s right for you.</p>
+                        <p class="msg__time">10:01 AM</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="msg-group">
+                    <div class="msg msg--me">
+                      <div class="msg__balloon">
+                        <p class="msg__body"><span class="sr-only">Sarah: </span>That’s a relief.</p>
+                        <p class="msg__time">10:05 AM<img src="assets/ic-chat-read.svg" alt="" width="16" height="9"></p>
                       </div>
                     </div>
                   </div>
                   <div class="msg-group">
                     <div class="msg">
-                      <img class="msg__who" src="assets/chat-susan.webp" alt="" width="24" height="24">
+                      <img class="msg__who" src="assets/chat-lauren.webp" alt="" width="24" height="24">
                       <div class="msg__balloon">
-                        <p class="msg__name">Susan</p>
-                        <p class="msg__body">Hi Sarah, should we set up time to discuss hormone therapy?</p>
-                        <div class="msg__card msg__card--booking" aria-label="Video call with Susan, March 19, 2026, 10:30 AM EST">
-                          <span class="msg__date" aria-hidden="true">3/19/2026 • 10:30 AM EST</span>
-                          <p class="msg__link" aria-hidden="true"><img class="msg__face" src="assets/chat-susan.webp" alt="" width="48" height="48"><span>Video call with Susan</span><img src="assets/ic-chat-arrow.svg" alt="" width="20" height="20"></p>
-                        </div>
-                        <p class="msg__time">08:00 AM</p>
+                        <p class="msg__name">Lauren</p>
+                        <p class="msg__body"><span class="sr-only">Lauren: </span>I’ll send over the plan shortly, let’s keep in touch.</p>
+                        <p class="msg__time">10:06 AM</p>
                       </div>
                     </div>
                   </div>
@@ -467,8 +468,7 @@
     <!-- Section 5 — Meet Sword Women’s Health: one card, copy on the left; on
          the right the app on three phones, fanned out, and the Bloom pod.
          The first phone is the chat from the section above: script.js puts a
-         copy of it in .fan__chat; on desktop the phone itself flies down,
-         and the other screens push it into place before the pod appears. -->
+         copy of it in .fan__chat. -->
     <section class="wrap section meet" id="how-it-works" aria-labelledby="meet-title">
       <div class="meet__card" data-reveal>
         <div class="meet__copy">

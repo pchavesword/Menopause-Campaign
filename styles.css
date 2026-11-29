@@ -802,6 +802,7 @@ html:not(.js) .collage { display: none; }
   width: calc(270 * var(--pu));
   height: calc(570 * var(--pu));
   margin: 0;
+  isolation: isolate; /* its header's stacking stays inside the phone (in the Meet card it sits behind other screens) */
   border-radius: calc(36 * var(--pu));
   background: var(--white);
   box-shadow: 0 calc(12 * var(--pu)) calc(40 * var(--pu)) rgba(0, 0, 0, 0.05);
@@ -855,6 +856,16 @@ html:not(.js) .collage { display: none; }
    then the balloon. Every message leaves 40 points on the right. */
 .msg { display: flex; align-items: flex-end; gap: calc(8 * var(--su)); padding: 0 calc(40 * var(--su)) 0 calc(16 * var(--su)); }
 .msg__who { flex: none; width: calc(24 * var(--su)); height: calc(24 * var(--su)); border-radius: 50%; object-fit: cover; }
+/* In a run of messages from one person, the photo sits only beside the
+   latest one shown (it moves down as the next arrives). */
+.msg-group > .msg:not(:last-child, :has(+ .msg.is-off)) .msg__who { visibility: hidden; }
+/* The member's own messages: on the right, 64 points clear on the left, in
+   lilac, with the time and a read tick. */
+.msg--me { justify-content: flex-end; padding: 0 calc(16 * var(--su)) 0 calc(64 * var(--su)); }
+.msg--me .msg__balloon { align-items: flex-end; min-width: calc(100 * var(--su)); background: rgba(207, 176, 236, 0.6); transform-origin: 100% 100%; }
+.msg--me .msg__body { max-width: calc(256 * var(--su)); }
+.msg--me .msg__time { display: flex; align-items: center; gap: calc(4 * var(--su)); right: calc(8 * var(--su)); }
+.msg--me .msg__time img { width: calc(16 * var(--su)); height: auto; }
 .msg__balloon {
   position: relative;
   display: flex;
@@ -869,23 +880,7 @@ html:not(.js) .collage { display: none; }
 }
 .msg__name { padding: 0 calc(4 * var(--su)); font-size: calc(14 * var(--su)); font-weight: 700; line-height: 1.43; }
 .msg__body { max-width: calc(272 * var(--su)); padding: 0 calc(4 * var(--su)); font-size: calc(16 * var(--su)); font-weight: 500; line-height: 1.375; }
-.msg__mention { font-weight: 700; color: var(--purple-600); }
 .msg__time { position: absolute; right: calc(8 * var(--su)); bottom: calc(3 * var(--su)); font-size: calc(12 * var(--su)); line-height: 1.5; color: #2e2e2e; }
-/* Cards inside a message: 272 points wide, 8 points under the text. */
-.msg__card { position: relative; width: calc(272 * var(--su)); margin-top: calc(8 * var(--su)); overflow: hidden; border-radius: calc(8 * var(--su)); }
-.msg__card--media { display: flex; flex-direction: column; justify-content: space-between; height: calc(148 * var(--su)); padding: calc(12 * var(--su)); color: var(--white); }
-.msg__card--media::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(31, 34, 44, 0) 30%, rgba(31, 34, 44, 0.45) 62%, #1f222c); }
-.msg__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.msg__tags { position: relative; display: flex; justify-content: space-between; }
-.msg__tag { display: flex; align-items: center; gap: calc(8 * var(--su)); height: calc(32 * var(--su)); padding: 0 calc(8 * var(--su)); border-radius: 999px; background: rgba(40, 42, 40, 0.5); font-size: calc(16 * var(--su)); font-weight: 500; line-height: 1; }
-.msg__tag img { width: calc(16 * var(--su)); height: calc(16 * var(--su)); }
-.msg__link { position: relative; display: flex; align-items: center; gap: calc(16 * var(--su)); font-size: calc(16 * var(--su)); font-weight: 600; line-height: 1.375; }
-.msg__link > img:last-child { flex: none; width: calc(20 * var(--su)); height: calc(20 * var(--su)); margin-left: auto; }
-.msg__card--booking { display: flex; flex-direction: column; align-items: flex-start; gap: calc(16 * var(--su)); padding: calc(12 * var(--su)); background: #e8e8e8; }
-.msg__date { display: flex; align-items: center; height: calc(32 * var(--su)); padding: 0 calc(12 * var(--su)); border-radius: 999px; background: #af7bdf; color: var(--white); font-size: calc(16 * var(--su)); font-weight: 500; white-space: nowrap; }
-.msg__card--booking .msg__link { align-self: stretch; }
-.msg__face { flex: none; width: calc(48 * var(--su)); height: calc(48 * var(--su)); border-radius: calc(8 * var(--su)); background: #dfcaf2; object-fit: cover; }
-.msg__card--booking .msg__link span { flex: 1; min-width: 0; }
 /* While the chat plays (script.js), a message that has not been sent yet
    takes no room. */
 .phone.is-live .is-off { display: none; }
@@ -935,6 +930,7 @@ html:not(.js) .collage { display: none; }
 
 /* Not clipped: on desktop the phone flies into it from the section above. */
 .meet__card {
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--stack-xl);
@@ -954,40 +950,23 @@ html:not(.js) .collage { display: none; }
 .points li > p:last-child { font-size: var(--body-s); line-height: var(--lh-body); }
 
 .meet__visual { align-self: center; width: min(440px, 100%); margin-bottom: 34px; }
-/* The fan: three phones, each a size up on the one behind it, and the pod in
-   front. Everything is placed and sized in percent of the fan (479 × 516 in
-   the design), so the pod always keeps its size next to the phones. */
-.fan { position: relative; aspect-ratio: 478.86 / 516.2; }
+/* The fan: three phones, each a size up on the one behind it, overlapping a
+   good deal, and the pod in front. Everything is placed and sized in percent
+   of the fan (446 × 516 at the design's phone sizes), so the pod always
+   keeps its size next to the phones, whatever the screen. */
+.fan { position: relative; aspect-ratio: 446.06 / 516.2; }
 .fan__item { position: absolute; height: auto; }
-.fan__chat { left: 0; top: 10.63%; width: 34.62%; aspect-ratio: 165.79 / 350; }
+.fan__chat { left: 0; top: 10.63%; width: 37.17%; aspect-ratio: 165.79 / 350; container-type: inline-size; }
 /* The two pictures have the kit's rounder corners cut into them; the white
    behind them fills those out to the chat phone's corners. */
 .fan__session, .fan__exercise { border-radius: 13.333% / 6.316%; background: var(--white); }
-.fan__session { left: 16.51%; top: 4.64%; width: 39.57%; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05); }
-.fan__exercise { left: 38.17%; top: 0; width: 44.51%; box-shadow: 0 9px 32px rgba(0, 0, 0, 0.05); }
-.fan__pod { left: 17.78%; top: 56.71%; width: 82.22%; }
+.fan__session { left: 14.8%; top: 4.64%; width: 42.48%; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05); }
+.fan__exercise { left: 33.63%; top: 0; width: 47.79%; box-shadow: 0 9px 32px rgba(0, 0, 0, 0.05); }
+.fan__pod { left: 11.74%; top: 56.71%; width: 88.26%; }
 /* The chat phone again: script.js copies the phone from the section above
-   into .fan__chat and sets --k, the fan's phone over the full-size one. On
-   desktop this copy is the one that flies in (script.js animates it). */
-.phone--twin { position: absolute; left: 0; top: 0; transform: scale(var(--k, 0.5526)); transform-origin: 0 0; }
-
-/* Desktop, once the journey is on (.is-armed, script.js): until the phone
-   comes in, its place is empty and the other screens and the pod are
-   gathered a little to the left. When the card comes into view (.is-in) the
-   phone up in "One intake" fades out downwards and, a moment later, fades in
-   here from a little above, while the others spread out to make room. Going
-   back, the copy fades out upwards and the phone fades in again up there. */
-.fan.is-armed .fan__chat { opacity: 0; transform: translateY(-36px); transition: opacity 0.35s ease-in, transform 0.4s cubic-bezier(0.55, 0, 1, 0.45); }
-.fan.is-armed.is-in .fan__chat { opacity: 1; transform: none; transition: opacity 0.6s ease-out 0.32s, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.32s; }
-.fan.is-armed :is(.fan__session, .fan__exercise, .fan__pod) { transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1); }
-.fan.is-armed .fan__session { transform: translateX(-24%); }
-.fan.is-armed .fan__exercise { transform: translateX(-12%); }
-.fan.is-armed .fan__pod { transform: translateX(-5%); }
-.fan.is-armed.is-in :is(.fan__session, .fan__exercise, .fan__pod) { transform: none; transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.3s; }
-.fan.is-armed.is-in .fan__exercise { transition-delay: 0.36s; }
-.fan.is-armed.is-in .fan__pod { transition-delay: 0.42s; }
-/* Put straight into place (the page opened further down, or was resized). */
-.no-fly :is(.fan__item, .phone) { transition: none !important; }
+   into .fan__chat. It is drawn at the slot's width (cqw: the slot is a
+   container), so everything inside it scales with it. */
+.fan .phone--twin { --pw: 100cqw; position: absolute; left: 0; top: 0; }
 
 /* ==========================================================================
    Section 3 — savings calculator (on the page straight after Sarah's story)
@@ -1009,7 +988,6 @@ html:not(.js) .collage { display: none; }
 
 /* ---- Client inputs ---- */
 .calc__inputs { display: flex; flex-direction: column; gap: var(--stack-md); padding: var(--gap) var(--pad) var(--pad); }
-.calc__inputs > .eyebrow { margin-bottom: -6px; } /* its text box is not trimmed here: 24px from its capitals to the row below */
 .calc__fields { display: flex; flex-direction: column; gap: 16px; margin-top: calc(var(--gap) - var(--stack-md)); }
 /* Two fields side by side where there is room; stacked where there isn't. */
 .calc__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; align-items: end; }
@@ -1121,7 +1099,6 @@ html:not(.js) .collage { display: none; }
   padding: var(--stack-sm) var(--pad) var(--pad);
   text-align: center;
 }
-.calc__results > .eyebrow { color: var(--grey-700); }
 .calc__main { display: flex; flex-direction: column; gap: 8px; }
 .calc__total { font: 400 clamp(34px, 13.5cqw, var(--display-2xl))/1.075 var(--serif); letter-spacing: -0.2px; white-space: nowrap; }
 .calc__label { font: 400 clamp(16px, 15px + 0.25vw, 18px)/24px var(--sans); }
@@ -1134,7 +1111,7 @@ html:not(.js) .collage { display: none; }
 .calc__others { display: flex; flex-direction: column; }
 .calc__other { display: flex; flex-direction: column; gap: 8px; padding-block: 28px; border-top: 1px solid rgba(13, 13, 13, 0.12); }
 .calc__other:last-child { padding-bottom: 0; }
-.calc__num { font: 400 clamp(30px, 7cqw, 42px)/1.15 var(--serif); white-space: nowrap; }
+.calc__num { font: 400 clamp(26px, 6cqw, 36px)/1.15 var(--serif); white-space: nowrap; }
 @container calc-results (min-width: 480px) {
   .calc__others {
     display: grid;
@@ -1143,7 +1120,7 @@ html:not(.js) .collage { display: none; }
     border-top: 1px solid rgba(13, 13, 13, 0.12);
   }
   .calc__others::before { content: ""; grid-column: 2; grid-row: 1; background: rgba(13, 13, 13, 0.12); }
-  .calc__other { grid-row: 1; padding-block: 32px 16px; border-top: 0; }
+  .calc__other { grid-row: 1; padding-block: 40px 8px; border-top: 0; }
   .calc__other:first-child { grid-column: 1; }
   .calc__other:last-child { grid-column: 3; }
 }
@@ -1155,7 +1132,7 @@ html:not(.js) .collage { display: none; }
   align-items: center;
   justify-content: center;
   gap: 16px 32px;
-  padding-top: 32px;
+  padding-top: 40px;
   border-top: 1px solid rgba(13, 13, 13, 0.12);
 }
 .calc__cta-text { font: 400 clamp(19px, 17px + 0.35vw, 22px)/1.3 var(--serif); }
@@ -1396,6 +1373,8 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
    Section 11 — closing CTA
    ========================================================================== */
 
+/* 40px under the Sources above it. */
+.meet ~ .closing { margin-top: 40px; }
 .closing {
   overflow: hidden;
   display: flex;
@@ -1509,7 +1488,7 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
 
   /* Tablets: still one column, with more room around it. */
   .connected { padding-block: 64px; }
-  .calc__card { --pad: 40px; --gap: 48px; }
+  .calc__card { --pad: 40px; --gap: 56px; }
 
   .closing h2 { text-wrap: balance; }
 }
@@ -1553,17 +1532,17 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
      card's bottom edge on the right. */
   .meet__card {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     column-gap: clamp(var(--layout-column-gap), 5.6vw, var(--layout-content-inset));
     align-items: start;
   }
-  /* Figma: 64px each side, the fan 51px from the top and 34px from the
-     bottom (it sets the card's height), 7px out into the right-hand
-     padding; the copy centred a little above the middle. */
+  /* 64px each side, the fan 51px from the top and 34px from the bottom (it
+     sets the card's height: about 710px at 1440, the phones a little larger
+     than in the design); the copy centred a little above the middle. */
   .meet__card { padding: 51px var(--inset-feature) 34px; align-items: center; }
   .meet__copy { padding-bottom: 26px; }
   .meet__intro { gap: var(--stack-lg); }
-  .meet__visual { justify-self: end; width: min(479px, 100% + 7px); margin: 0 -7px 0 0; }
+  .meet__visual { justify-self: end; width: min(540px, 100%); margin: 0; }
 
   /* Copy on the left, 64px in (in line with what is inside the cards above
      and below); the phone centred in the right-hand part. The panel is as
@@ -1578,22 +1557,17 @@ html:not(.js) .play { display: none; } /* the film needs script.js to play */
     padding-block: var(--inset-panel);
   }
   .connected__copy { padding-left: var(--inset-feature); max-width: none; }
-  /* The phone's journey (script.js adds .is-travel): it fades out downwards
-     when its copy comes in in the card (.is-landed), and fades back in from
-     below, a moment after the copy has gone, when the page comes back up. */
-  .connected.is-travel .phone { transition: opacity 0.55s ease-out 0.28s, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.28s; }
-  .connected.is-landed .phone { opacity: 0; transform: translateY(48px) scale(0.98); pointer-events: none; transition: opacity 0.38s ease-in, transform 0.45s cubic-bezier(0.55, 0, 1, 0.45); }
 
   /* Inputs on the left, results on the right, centred in what the inputs leave. */
-  /* Figma: 64px inside the card (32px under the last row), 40px under the
-     title, inputs 440px wide at 1440, 64px between the columns, the inputs
-     centred against the results. */
-  .calc__card { --pad: var(--inset-feature); --gap: 40px; grid-template-columns: minmax(0, 504fr) minmax(0, 776fr); border-radius: var(--radius-feature); }
+  /* 64px inside the card, 80px under the title (at 1440), inputs 440px wide,
+     64px between the columns, the inputs centred against the results, and
+     48px between the groups of results. */
+  .calc__card { --pad: var(--inset-feature); --gap: clamp(56px, 5.6vw, 80px); grid-template-columns: minmax(0, 504fr) minmax(0, 776fr); border-radius: var(--radius-feature); }
   .calc__title { grid-column: 1 / -1; }
-  .calc__inputs { align-self: center; padding: var(--gap) 0 32px var(--pad); }
+  .calc__inputs { align-self: center; padding: var(--gap) 0 var(--pad) var(--pad); }
   .calc__fields { margin-top: calc(var(--pad) - var(--stack-md)); }
   .calc__field :where(select, input) { height: 64px; }
-  .calc__results { gap: 32px; padding: var(--gap) var(--pad) var(--pad); }
+  .calc__results { gap: 48px; padding: var(--gap) var(--pad) var(--pad); }
 
   /* Four across, a hairline in the middle of each 48px gap */
   .outcomes__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: calc(2 * var(--layout-column-gap)); }
@@ -1977,13 +1951,7 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 
 @media print {
   .js-reveal :where([data-reveal]:not([data-reveal="children"]), [data-reveal="children"] > *) { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .fan .fan__item { opacity: 1 !important; transform: none !important; transition: none !important; visibility: visible !important; }
-  .phone:not(.phone--twin) { transform: none !important; visibility: visible !important; }
-  .phone--twin { transform: scale(var(--k, 0.5526)) !important; }
-  .fan__chat { translate: none !important; }
   .phone :is(.msg, .msg-group).is-off { display: flex !important; }
-  .fan .fan__chat { opacity: 1 !important; transform: none !important; }
-  .connected .phone { opacity: 1 !important; }
   .site-header { position: absolute; }
   .fall-layer, .intro-replay, .scroll-cue, .guide-form { display: none !important; }
   .connected .tex-bg { opacity: 1 !important; }
